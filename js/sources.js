@@ -21,11 +21,11 @@ export async function cameraSource() {
 
 // Sample signs shipped with the app. crop = where the vehicle sits in the picture.
 export const SAMPLES = [
-  { file: 'demo/jeep-cubao.jpg', label: 'Dyip: CUBAO via Aurora Blvd', vehicle: 'jeepney', crop: [180, 105, 600, 525] },
-  { file: 'demo/jeep-quiapo.jpg', label: 'Dyip: QUIAPO via Sta. Mesa', vehicle: 'jeepney', crop: [180, 105, 600, 525] },
-  { file: 'demo/jeep-sm-north.jpg', label: 'Dyip: SM NORTH via Project 4', vehicle: 'jeepney', crop: [180, 105, 600, 525] },
-  { file: 'demo/jeep-divisoria.jpg', label: 'Dyip: DIVISORIA (hindi naka-save)', vehicle: 'jeepney', crop: [180, 105, 600, 525] },
-  { file: 'demo/tricycle-bagbag.jpg', label: 'Traysikel: BAGBAG TODA 127', vehicle: 'tricycle', crop: [215, 165, 645, 420] },
+  { file: 'demo/jeep-cubao.jpg', label: 'Dyip: CUBAO via Aurora Blvd', vehicle: 'jeepney', crop: [200, 70, 840, 840] },
+  { file: 'demo/jeep-quiapo.jpg', label: 'Dyip: QUIAPO via Sta. Mesa', vehicle: 'jeepney', crop: [200, 70, 840, 840] },
+  { file: 'demo/jeep-sm-north.jpg', label: 'Dyip: SM NORTH via Project 4', vehicle: 'jeepney', crop: [200, 70, 840, 840] },
+  { file: 'demo/jeep-divisoria.jpg', label: 'Dyip: DIVISORIA (hindi naka-save)', vehicle: 'jeepney', crop: [200, 70, 840, 840] },
+  { file: 'demo/tricycle-bagbag.jpg', label: 'Traysikel: BAGBAG TODA 127', vehicle: 'tricycle', crop: [76, 96, 1060, 796] },
 ];
 
 function loadImage(src) {

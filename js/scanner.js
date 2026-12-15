@@ -9,6 +9,7 @@ import { loadOCR, readRegion, isBusy } from './ocr.js';
 import { matchTrips, MATCH } from './matcher.js';
 import { sentence, titleCase, VEHICLE, STATE, DIRECTION, distance } from './phrases.js';
 import * as power from './power.js';
+import { t as tr } from './i18n.js';
 
 const SCAN_LIMIT_MS = 3 * 60 * 1000;   // short scans only: pause after 3 minutes
 const OCR_GAP_MS = 350;                // per vehicle
@@ -47,9 +48,12 @@ export async function start(src) {
   running = true;
   startedAt = performance.now();
   status('Inihahanda ang AI…');
+  onEvent({ type: 'loading', on: true });
   try {
     await Promise.all([loadDetector(status), loadOCR(status)]);
+    onEvent({ type: 'loading', on: false });
   } catch (e) {
+    onEvent({ type: 'loading', on: false });
     console.error(e);
     status('Hindi ma-load ang AI. Subukang i-refresh.');
     fb.say('Hindi ma-load ang AI. Subukang i-refresh ang app.', { priority: true });
@@ -155,8 +159,8 @@ function decide(track, W, H, now) {
       const via = titleCase(trip.via);
       fb.routeAlert({
         trip, kind: 'maybe',
-        text: `${name}, hindi sigurado kung via ${via}. Itanong sa pinto: Dadaan po ba sa ${via}?`,
-        cardTitle: `${name}?`, cardDetail: `Hindi sigurado kung via ${via}. Itanong sa pinto:`, cardQuote: `Dadaan po ba sa ${via}?`,
+        text: tr('{0}, hindi sigurado kung via {1}. Itanong sa pinto: Dadaan po ba sa {1}?', name, via),
+        cardTitle: `${name}?`, cardDetail: tr('Hindi sigurado kung via {0}. Itanong sa pinto:', via), cardQuote: tr('Dadaan po ba sa {0}?', via),
       });
       onEvent({ type: 'match', trip, motion: mo, sure: false });
       return;
@@ -177,7 +181,7 @@ function decide(track, W, H, now) {
       : `${STATE[mo.state]} · ${DIRECTION[mo.direction]} · ${distance(mo.meters)}`;
     // Keep saying so while the "via" street is still unconfirmed.
     if (trip.via && c.viaOk !== true && mo.state !== 'leaving') {
-      text += ` Hindi pa sigurado kung via ${titleCase(trip.via)}.`;
+      text += tr(' Hindi pa sigurado kung via {0}.', titleCase(trip.via));
       detail += ` · via ${titleCase(trip.via)}?`;
     }
     fb.routeAlert({
@@ -193,8 +197,8 @@ function decide(track, W, H, now) {
     recent.set(trip.id, { state: 'maybe', at: performance.now() });
     fb.routeAlert({
       trip, kind: 'maybe',
-      text: `Parang ${name}, pero hindi sigurado. Itanong sa pinto: ${name} po ba ito?`,
-      cardTitle: `${name}?`, cardDetail: 'Hindi sigurado. Itanong sa pinto:', cardQuote: `${name} po ba ito?`,
+      text: tr('Parang {0}, pero hindi sigurado. Itanong sa pinto: {0} po ba ito?', name),
+      cardTitle: `${name}?`, cardDetail: 'Hindi sigurado. Itanong sa pinto:', cardQuote: tr('{0} po ba ito?', name),
     });
     onEvent({ type: 'match', trip, motion: mo, sure: false });
   }
@@ -211,7 +215,7 @@ function drawOverlay(tracks) {
     octx.setLineDash(t.simulated ? [14, 10] : []);
     octx.strokeRect(x, y, w, h);
     const st = t.motion ? STATE[t.motion.state] : '';
-    const label = `${VEHICLE[t.vehicle] || 'sasakyan'}${st ? ' · ' + st : ''}${t.simulated ? ' · demo' : ''}`;
+    const label = `${VEHICLE[t.vehicle] || tr('sasakyan')}${st ? ' · ' + st : ''}${t.simulated ? ' · demo' : ''}`;
     const tw = octx.measureText(label).width + 16;
     octx.fillStyle = '#000'; octx.fillRect(x, Math.max(0, y - 36), tw, 36);
     octx.fillStyle = matched ? '#FFD400' : '#fff'; octx.fillText(label, x + 8, Math.max(26, y - 9));

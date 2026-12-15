@@ -6,8 +6,8 @@
   <title>SakAi: Accessible On-Device AI Travel Companion</title>
   <meta name="claude:search" content="SakAi is a mobile web app that helps commuters find the right jeepney or tricycle by reading route signs with on-device AI and speaking alerts. A person saves trips, scans the road or runs a demo with sample sign photos, and gets drop-off warnings. Dashboard with a map, a where-are-you-headed search, saved routes and past activity.">
   <meta name="description" content="SakAi helps blind, low-vision and other commuters find the right jeepney or tricycle and get off at the right stop. All AI runs on the phone. Free, no account.">
-  <meta name="theme-color" content="#F2F5FA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A1120" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F3F5FF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SakAi: Accessible On-Device AI Travel Companion">
   <meta property="og:description" content="Finds your jeepney or tricycle, reads its route sign on your phone, and warns you before your stop. Free, private, made for blind, low-vision and senior commuters.">
@@ -19,6 +19,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    // Apply the saved theme before the page paints, so it never flashes the wrong colours.
+    try { const t = localStorage.getItem('sakai.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -39,11 +43,10 @@
       <nav class="side-nav" aria-label="Mga screen">
         <a href="#home" data-tab="home"><i data-icon="layout-dashboard"></i><span>Dashboard</span></a>
         <a href="#scan" data-tab="scan"><i data-icon="scan-line"></i><span>Hanapin ang sakay</span></a>
-        <a href="#ride" data-tab="ride"><i data-icon="navigation"></i><span>Nakasakay</span></a>
         <a href="#trips" data-tab="trips"><i data-icon="route"></i><span>Mga ruta</span></a>
         <a href="#activity" data-tab="activity"><i data-icon="history"></i><span>Activity</span></a>
+        <a href="#help" data-tab="help"><i data-icon="mail"></i><span>Contact us</span></a>
         <a href="#settings" data-tab="settings"><i data-icon="settings"></i><span>Settings</span></a>
-        <a href="#help" data-tab="help"><i data-icon="circle-help"></i><span>Help &amp; Support</span></a>
       </nav>
       <button class="lost-btn" id="btn-lost"><i data-icon="triangle-alert"></i><span>Naliligaw ako</span></button>
       <div class="side-foot">
@@ -56,8 +59,9 @@
     <div class="content">
       <header class="topbar">
         <button class="icon-btn menu-btn" id="menu-btn" aria-label="Buksan ang menu" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
-        <div class="brand" aria-label="SakAi">Sak<span>Ai</span></div>
+        <div class="brand" aria-label="SakAi"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><b>Sak<span>Ai</span></b></div>
         <div class="topbar-actions">
+          <button id="btn-theme" class="icon-btn theme-btn" aria-label="Palitan ang dark o light mode"><span class="ico-moon"><i data-icon="moon"></i></span><span class="ico-sun"><i data-icon="sun"></i></span></button>
           <button id="btn-voice" class="icon-btn" aria-label="Utos sa boses. Sabihin: hanap, sakay, para, tulong o biyahe"><i data-icon="mic"></i></button>
         </div>
       </header>
@@ -66,7 +70,7 @@
         <!-- ================= SIGN UP / LOG IN ================= -->
         <section id="screen-signup" class="screen auth" hidden aria-labelledby="h-signup">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-signup" tabindex="-1">Gumawa ng account</h1>
             <p class="hint">Nasa telepono mo lang ang account. Walang ipinapadala sa internet.</p>
             <form id="signup-form" class="auth-form" novalidate>
@@ -89,7 +93,7 @@
 
         <section id="screen-login" class="screen auth" hidden aria-labelledby="h-login">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-login" tabindex="-1">Mag-log in</h1>
             <p class="hint">Kasama mo sa pagsakay ng dyip at traysikel.</p>
             <form id="login-form" class="auth-form" novalidate>
@@ -113,7 +117,7 @@
         <!-- ================= RECOVERY CODE (shown once after sign up or reset) ================= -->
         <section id="screen-recovery" class="screen auth" hidden aria-labelledby="h-recovery">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="key-round" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-recovery" tabindex="-1">I-save ang recovery code mo</h1>
             <p>Ito lang ang paraan para mabuksan ulit ang account kapag nakalimutan mo ang password. Hindi ito makikita ng SakAi team.</p>
             <p class="code-box mono" id="recovery-code" aria-live="polite"></p>
@@ -130,7 +134,7 @@
         <!-- ================= FORGOT PASSWORD ================= -->
         <section id="screen-forgot" class="screen auth" hidden aria-labelledby="h-forgot">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="key-round" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-forgot" tabindex="-1">Nakalimutan ang password</h1>
             <p class="hint">Gamitin ang recovery code na nakuha mo noong nag-sign up ka.</p>
             <form id="forgot-form" class="auth-form" novalidate>
@@ -151,7 +155,7 @@
 
         <!-- ================= SETUP ================= -->
         <section id="screen-setup" class="screen narrow" hidden aria-labelledby="h-setup">
-          <div class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="40"></i></div>
+          <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span>
           <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
           <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account at libre.</p>
 
@@ -172,6 +176,21 @@
             <label class="choice"><input type="checkbox" name="memory"><span class="choice-text"><b>Memorya</b><small>Kailangan ng gabay sa daan</small></span></label>
           </fieldset>
 
+          <fieldset class="choices contact-set">
+            <legend>Emergency contact</legend>
+            <p class="hint" id="setup-ec-help">Awtomatiko naming i-email ang contact mo kung nasaan ka, anong sasakyan ang sinakyan mo, at saan ka papunta.</p>
+            <label class="field">Pangalan ng contact
+              <input id="setup-ec-name" autocomplete="off" placeholder="hal. Ana (anak)">
+            </label>
+            <label class="field">Email ng contact
+              <input id="setup-ec-email" type="email" inputmode="email" autocomplete="off" placeholder="pangalan@email.com" aria-describedby="setup-ec-help">
+            </label>
+            <label class="field">Numero ng contact
+              <input id="setup-ec-phone" type="tel" autocomplete="off" placeholder="09xx xxx xxxx">
+            </label>
+            <p id="setup-ec-error" class="form-error" role="alert" hidden></p>
+          </fieldset>
+
           <button id="setup-done" class="btn btn-primary btn-lg">Simulan</button>
           <p class="hint">Puwedeng palitan ito anumang oras sa Settings.</p>
         </section>
@@ -182,7 +201,8 @@
 
           <div class="dash">
             <div class="dash-main">
-              <div class="map-card" id="map-card">
+              <div class="map-card is-loading" id="map-card">
+                <div class="map-skel" aria-hidden="true"><span class="skel skel-road"></span><span class="skel skel-road r2"></span><span class="skel skel-pin"></span></div>
                 <div id="map" class="map" role="img" aria-label="Mapa ng lokasyon mo at ng mga babaan"></div>
                 <button class="map-btn" id="map-expand" aria-label="Palakihin ang mapa" aria-pressed="false"><i data-icon="maximize-2"></i></button>
                 <button class="map-btn map-btn-2" id="map-locate" aria-label="Ipakita ang lokasyon ko"><i data-icon="locate-fixed"></i></button>
@@ -228,6 +248,13 @@
             <canvas id="frame" aria-hidden="true"></canvas>
             <canvas id="overlay" aria-hidden="true"></canvas>
             <div id="viewer-empty" class="viewer-empty"><i data-icon="scan-line" data-size="44"></i><span>Dito lalabas ang camera</span></div>
+            <div id="viewer-skel" class="viewer-skel" hidden aria-hidden="true">
+              <div class="skel skel-sign"></div>
+              <div class="skel skel-body"></div>
+              <div class="skel-row"><div class="skel skel-wheel"></div><div class="skel skel-wheel"></div></div>
+              <p class="skel-caption" id="skel-caption">Inihahanda ang AI…</p>
+              <div class="skel-progress"><span></span></div>
+            </div>
             <div id="dark-layer" class="dark-layer" hidden>Madilim ang screen para makatipid. Tuloy ang paghahanap.</div>
           </div>
           <p id="tilt-status" class="hint" aria-live="off"></p>
@@ -333,6 +360,14 @@
         <section id="screen-settings" class="screen narrow" hidden aria-labelledby="h-settings">
           <h1 id="h-settings" tabindex="-1">Settings</h1>
           <section class="panel">
+            <h2 id="h-lang"><span data-no-i18n>Wika / Language</span></h2>
+            <fieldset class="seg" aria-labelledby="h-lang" aria-describedby="lang-hint" data-no-i18n>
+              <label class="choice"><input type="radio" name="lang" value="en"><span>English</span></label>
+              <label class="choice"><input type="radio" name="lang" value="fil"><span>Filipino</span></label>
+            </fieldset>
+            <p class="hint" id="lang-hint">Wika ng app at ng boses.</p>
+          </section>
+          <section class="panel">
             <h2>Paano ka aalertuhin?</h2>
             <p class="hint">Puwedeng pagsamahin.</p>
             <label class="switch"><input type="checkbox" data-output="speech"><i data-icon="volume-2"></i><span>Boses</span></label>
@@ -340,6 +375,32 @@
             <label class="switch"><input type="checkbox" data-output="sound"><i data-icon="music"></i><span>Tunog, iba-iba bawat ruta</span></label>
             <label class="switch"><input type="checkbox" data-output="cards"><i data-icon="eye"></i><span>Malaking card na may kulay at hugis</span></label>
             <button id="test-outputs" class="btn btn-outline"><i data-icon="play"></i><span>Subukan ang mga alerto</span></button>
+          </section>
+          <section class="panel" aria-labelledby="h-ec">
+            <h2 id="h-ec">Emergency contact</h2>
+            <p class="hint" id="opt-ec-help">Awtomatiko naming i-email ang contact mo kung nasaan ka, anong sasakyan ang sinakyan mo, at saan ka papunta.</p>
+            <label class="field">Pangalan ng contact
+              <input id="opt-ec-name" autocomplete="off" placeholder="hal. Ana (anak)">
+            </label>
+            <label class="field">Email ng contact
+              <input id="opt-ec-email" type="email" inputmode="email" autocomplete="off" placeholder="pangalan@email.com" aria-describedby="opt-ec-help">
+            </label>
+            <label class="field">Numero ng contact
+              <input id="opt-ec-phone" type="tel" autocomplete="off" placeholder="09xx xxx xxxx">
+            </label>
+            <label class="switch"><input type="checkbox" id="opt-autoemail"><i data-icon="mail"></i><span>Awtomatikong i-email kapag sumakay, nakarating o naligaw</span></label>
+            <button id="ec-test" class="btn btn-outline"><i data-icon="send"></i><span>Magpadala ng test email</span></button>
+            <p id="ec-status" class="hint" role="status" aria-live="polite"></p>
+          </section>
+          <section class="panel">
+            <h2>Itsura</h2>
+            <fieldset class="seg" aria-describedby="theme-hint">
+              <legend class="sr-only">Kulay ng app</legend>
+              <label class="choice"><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+              <label class="choice"><input type="radio" name="theme" value="light"><span>Light</span></label>
+              <label class="choice"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+            </fieldset>
+            <p class="hint" id="theme-hint">Auto: sumusunod sa setting ng telepono mo.</p>
           </section>
           <section class="panel">
             <h2>Boses at babala</h2>
@@ -360,9 +421,6 @@
             <label class="field">Pangalan
               <input id="opt-name" autocomplete="given-name">
             </label>
-            <label class="field">Numero ng pamilya
-              <input id="opt-family" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx">
-            </label>
             <button id="redo-setup" class="btn btn-outline">Baguhin ang mga pangangailangan</button>
             <button id="reset-all" class="btn btn-danger-outline"><i data-icon="trash-2"></i><span>Burahin lahat ng data</span></button>
           </section>
@@ -371,7 +429,7 @@
 
         <!-- ================= HELP & SUPPORT ================= -->
         <section id="screen-help" class="screen narrow" hidden aria-labelledby="h-help">
-          <h1 id="h-help" tabindex="-1">Help &amp; Support</h1>
+          <h1 id="h-help" tabindex="-1">Contact us</h1>
           <p class="lead">Nasa telepono mo lang ang account mo, kaya ikaw ang may hawak nito. Narito ang lahat ng kailangan mo.</p>
 
           <section class="panel" aria-labelledby="h-acct">
@@ -458,7 +516,9 @@
           <h1 id="h-terms" tabindex="-1">Terms and Conditions</h1>
           <p>Ang SakAi ay pantulong lamang. Hindi nito pinapalitan ang sariling ingat, ang tungkod, o ang tulong ng ibang tao.</p>
           <h2>Privacy</h2>
-          <p>Lahat ng AI ay tumatakbo sa telepono mo. Walang video, larawan o lokasyon na ipinapadala sa server. Ang mga ruta at activity ay nasa telepono lang. Kapag ikaw mismo ang nag-text sa pamilya, ang SMS app mo ang magpapadala.</p>
+          <p>Lahat ng AI ay tumatakbo sa telepono mo. Walang video o larawan na ipinapadala sa server. Ang mga ruta at activity ay nasa telepono lang. Kapag ikaw mismo ang nag-text sa pamilya, ang SMS app mo ang magpapadala.</p>
+          <h2>Email sa emergency contact</h2>
+          <p>Kapag may emergency contact email ka, ipinapadala ng SakAi ang lokasyon mo, ang sasakyan at ang pupuntahan mo sa email na iyon gamit ang FormSubmit, isang libreng serbisyo ng email. Isang beses munang kukumpirmahin ng contact ang unang email. Puwede itong i-off sa Settings.</p>
           <h2>Kapag hindi sigurado</h2>
           <p>Puwedeng magkamali ang pagbasa ng karatula, lalo na sa gabi, sa ulan o sa sirang pintura. Kapag hindi sigurado ang SakAi, sasabihin nito iyon. Magtanong sa pinto bago sumakay.</p>
           <h2>Mapa</h2>
@@ -473,7 +533,7 @@
   <nav class="bottom-tabs" aria-label="Mabilisang menu">
     <a href="#home" data-tab="home"><i data-icon="layout-dashboard"></i><span>Home</span></a>
     <a href="#scan" data-tab="scan"><i data-icon="scan-line"></i><span>Hanap</span></a>
-    <a href="#ride" data-tab="ride"><i data-icon="navigation"></i><span>Sakay</span></a>
+    <a href="#help" data-tab="help"><i data-icon="mail"></i><span>Contact</span></a>
     <a href="#activity" data-tab="activity"><i data-icon="history"></i><span>Activity</span></a>
   </nav>
 

@@ -3,7 +3,8 @@
 import * as store from './storage.js';
 import * as fb from './feedback.js';
 import { currentPosition } from './geo.js';
-import { titleCase } from './phrases.js';
+import { titleCase, VEHICLE } from './phrases.js';
+import { t as tr } from './i18n.js';
 
 async function locationText() {
   try {
@@ -27,12 +28,12 @@ async function send(body) {
 export async function imLost() {
   fb.say('Kinukuha ang lokasyon mo para ipadala sa pamilya.', { priority: true, force: true });
   const loc = await locationText();
-  await send(`Naliligaw ako. Pakitawagan ako. Nandito ako: ${loc} (galing sa SakAi)`);
+  await send(tr('Naliligaw ako. Pakitawagan ako. Nandito ako: {0} (galing sa SakAi)', loc));
 }
 
 export async function tellFamily(trip, bodyNumber = '') {
   const loc = await locationText();
-  const veh = trip.vehicle === 'tricycle' ? 'traysikel' : 'dyip';
+  const veh = VEHICLE[trip.vehicle] || '';
   const num = bodyNumber || trip.bodyNumber;
-  await send(`Nakasakay ako sa ${veh} ${titleCase(trip.route)}${num ? `, body no. ${num}` : ''}. Bababa ako sa ${titleCase(trip.dropOff || trip.route)}. Lokasyon: ${loc} (galing sa SakAi)`);
+  await send(tr('Nakasakay ako sa {0} {1}{2}. Bababa ako sa {3}. Lokasyon: {4} (galing sa SakAi)', veh, titleCase(trip.route), num ? `, body no. ${num}` : '', titleCase(trip.dropOff || trip.route), loc));
 }

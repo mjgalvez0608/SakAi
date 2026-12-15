@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { currentPosition, metersBetween } from './geo.js';
 import { normalize, levenshtein } from './matcher.js';
 import { titleCase, VEHICLE } from './phrases.js';
+import { t as tr } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = fb.escapeHTML;
@@ -19,6 +20,18 @@ const pins = new Map();
 let me = null;
 let selected = null;
 let actions = {};
+
+// The commuter's own marker: a map pin with their initial and a soft pulse,
+// so it never looks like one of the coloured route shapes.
+function meIcon() {
+  const initial = esc(((store.get().name || '').trim()[0] || '•').toUpperCase());
+  const html = `<div class="me-pin"><span class="me-pulse"></span>
+    <svg viewBox="0 0 44 56" width="44" height="56" aria-hidden="true">
+      <path d="M22 54 C22 54 4 34.5 4 21.5 A18 18 0 0 1 40 21.5 C40 34.5 22 54 22 54 Z" fill="#0B1A5C" stroke="#fff" stroke-width="3"/>
+      <circle cx="22" cy="21.5" r="11.5" fill="#D4F53C"/>
+    </svg><b>${initial}</b><span class="me-tag">${esc(tr('Ikaw'))}</span></div>`;
+  return L.divIcon({ className: 'pin me', html, iconSize: [44, 56], iconAnchor: [22, 54] });
+}
 
 export function init(handlers) {
   actions = handlers;   // { scan(trip), ride(trip), addTrip(dropOff) }
@@ -64,9 +77,12 @@ export function render() {
 function ensureMap() {
   if (map || !window.L) { if (map) setTimeout(() => map.invalidateSize(), 50); return; }
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView(MANILA, 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
+  // skeleton until the first tiles arrive (or give up after 8 s, e.g. offline)
+  const done = () => document.getElementById('map-card')?.classList.remove('is-loading');
+  tiles.once('load', done); setTimeout(done, 8000);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   locate(false);
 }
@@ -92,7 +108,7 @@ async function locate(announce) {
     const p = await currentPosition(8000);
     me = [p.lat, p.lng];
     if (map) {
-      if (!meMarker) meMarker = L.marker(me, { icon: L.divIcon({ className: 'pin', html: '<div class="me-dot"></div>', iconSize: [22, 22] }), title: 'Ikaw', keyboard: false }).addTo(map);
+      if (!meMarker) meMarker = L.marker(me, { icon: meIcon(), title: 'Ikaw', keyboard: false, zIndexOffset: 1000 }).addTo(map);
       else meMarker.setLatLng(me);
       if (announce) map.setView(me, 15);
     }
@@ -130,7 +146,7 @@ async function drawRoute(trip) {
   if (selected !== trip) return;
   routeLine = L.layerGroup([
     L.polyline(coords, { color: '#FFFFFF', weight: 11, opacity: 0.95 }),
-    L.polyline(coords, { color: '#0047AB', weight: 6, opacity: 1 }),
+    L.polyline(coords, { color: '#2F5BFF', weight: 6, opacity: 1 }),
   ]).addTo(map);
   map.fitBounds(L.latLngBounds(coords).pad(0.25));
 }
@@ -156,7 +172,7 @@ function renderResults(q) {
   const rs = results(q);
   if (!q.trim() && document.activeElement !== $('#search-input')) { list.hidden = true; return; }
   list.innerHTML = rs.slice(0, 4).map(({ trip }) => `<li><button type="button" data-trip="${trip.id}">${markSVG(trip, 30)}<span>${esc(titleCase(trip.dropOff || trip.route))}<small>${VEHICLE[trip.vehicle]} ${esc(titleCase(trip.route))}${trip.via ? ` via ${esc(titleCase(trip.via))}` : ''}</small></span></button></li>`).join('')
-    + (q.trim() ? `<li><button type="button" data-add>${icon('plus')}<span>Magdagdag ng rutang papuntang “${esc(q.trim())}”</span></button></li>` : '');
+    + (q.trim() ? `<li><button type="button" data-add>${icon('plus')}<span>${tr('Magdagdag ng rutang papuntang “{0}”', esc(q.trim()))}</span></button></li>` : '');
   list.hidden = !list.innerHTML;
 }
 
@@ -170,7 +186,7 @@ async function listen() {
     if (!alts.length) return;
     $('#search-input').value = alts[0];
     const r = results(alts[0])[0];
-    if (r) select(r.trip); else { renderResults(alts[0]); fb.say(`Wala pang naka-save na ruta papuntang ${alts[0]}. Idagdag ba?`, { force: true }); }
+    if (r) select(r.trip); else { renderResults(alts[0]); fb.say(tr('Wala pang naka-save na ruta papuntang {0}. Idagdag ba?', alts[0]), { force: true }); }
   } catch { fb.say('Hindi gumana ang mikropono dito. I-type na lang.', { force: true }); } finally { b.classList.remove('listening'); }
 }
 
@@ -180,21 +196,21 @@ export function select(trip) {
   $('#search-results').hidden = true;
   $('#search-input').value = titleCase(trip.dropOff || trip.route);
   const dist = me && trip.lat != null ? metersBetween({ lat: me[0], lng: me[1] }, trip) : null;
-  const distTxt = dist == null ? '' : dist > 1000 ? `${(dist / 1000).toFixed(1)} km mula sa iyo` : `${Math.round(dist)} m mula sa iyo`;
+  const distTxt = dist == null ? '' : dist > 1000 ? tr('{0} km mula sa iyo', (dist / 1000).toFixed(1)) : tr('{0} m mula sa iyo', Math.round(dist));
   const veh = VEHICLE[trip.vehicle];
   const p = $('#trip-panel');
   p.innerHTML = `
     <div class="trip-panel-head">${markSVG(trip, 48)}
       <div><h2>${esc(titleCase(trip.dropOff || trip.route))}</h2>
-      <p>Sumakay sa ${veh} na <b>${esc(titleCase(trip.route))}</b>${trip.via ? ` via ${esc(titleCase(trip.via))}` : ''}${trip.bodyNumber ? `, no. ${esc(trip.bodyNumber)}` : ''}${distTxt ? ` · ${distTxt}` : ''}</p></div>
+      <p>${tr('Sumakay sa {0} na', veh)} <b>${esc(titleCase(trip.route))}</b>${trip.via ? ` via ${esc(titleCase(trip.via))}` : ''}${trip.bodyNumber ? `, no. ${esc(trip.bodyNumber)}` : ''}${distTxt ? ` · ${distTxt}` : ''}</p></div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary btn-lg" data-act="scan">${icon('scan-line')}<span>Hanapin ang ${veh}</span></button>
-      <button class="btn btn-outline btn-lg" data-act="ride">${icon('navigation')}<span>Nakasakay na</span></button>
+      <button class="btn btn-primary btn-lg" data-act="scan">${icon('scan-line')}<span>${tr('Hanapin ang {0}', veh)}</span></button>
+      <button class="btn btn-outline btn-lg" data-act="ride">${icon('navigation')}<span>${tr('Nakasakay na')}</span></button>
     </div>`;
   p.hidden = false;
   renderChips();
-  fb.say(`${titleCase(trip.dropOff || trip.route)}. Sumakay sa ${veh} na ${titleCase(trip.route)}. Pindutin ang Hanapin kapag nasa kalsada ka na.`, { priority: true });
+  fb.say(tr('{0}. Sumakay sa {1} na {2}. Pindutin ang Hanapin kapag nasa kalsada ka na.', titleCase(trip.dropOff || trip.route), veh, titleCase(trip.route)), { priority: true });
   drawRoute(trip);
 }
 function clearSelection() { selected = null; $('#trip-panel').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } }

@@ -3,12 +3,13 @@
 // Each output can be switched on or off in Ayos (settings) and they combine.
 import * as store from './storage.js';
 import { ROUTE_MARKS } from './storage.js';
+import { t as tr, lang, speechLang } from './i18n.js';
 
 // ---------- speech ----------
 let voice = null;
 function pickVoice() {
   const voices = speechSynthesis.getVoices();
-  voice = voices.find((v) => /fil|tl/i.test(v.lang))
+  voice = (lang() === 'fil' ? voices.find((v) => /fil|tl/i.test(v.lang)) : null)
     || voices.find((v) => /en[-_]PH/i.test(v.lang))
     || voices.find((v) => /^en/i.test(v.lang)) || voices[0] || null;
 }
@@ -25,6 +26,7 @@ let lastSaid = { text: '', at: 0 };
  * Repeats of the same sentence within `dedupeMs` are dropped so the commuter is not flooded.
  */
 export function say(text, { priority = false, dedupeMs = 4000, loud = false, force = false } = {}) {
+  text = tr(text);
   const s = store.get();
   const now = Date.now();
   if (!force && text === lastSaid.text && now - lastSaid.at < dedupeMs) return;
@@ -39,7 +41,7 @@ export function say(text, { priority = false, dedupeMs = 4000, loud = false, for
   if (!('speechSynthesis' in window)) return;
   if (priority || loud) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'fil-PH'; }
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = speechLang(); }
   u.rate = loud ? 0.9 : s.speechRate;
   u.volume = 1;
   u.pitch = loud ? 1.1 : 1;
@@ -147,6 +149,7 @@ function starPoints(c, ro, ri) {
 let cardTimer = null;
 /** Show a full-screen card. kind: match | maybe | warn | info */
 export function showCard({ title, detail = '', quote = '', markIndex = null, kind = 'match', ms = 6000, force = false }) {
+  title = tr(title); detail = tr(detail); quote = tr(quote);
   if (!force && !store.get().outputs.cards) return;
   const card = document.getElementById('alert-card');
   const mark = markIndex != null ? ROUTE_MARKS[markIndex] : null;
@@ -157,7 +160,7 @@ export function showCard({ title, detail = '', quote = '', markIndex = null, kin
     <div class="alert-title">${escapeHTML(title)}</div>
     <div class="alert-detail">${escapeHTML(detail)}</div>
     ${quote ? `<span class="q">${escapeHTML(quote)}</span>` : ''}
-    <div class="alert-hint">Pindutin para isara · Tap to close</div>`;
+    <div class="alert-hint">${tr('Pindutin para isara · Tap to close')}</div>`;
   card.hidden = false;
   clearTimeout(cardTimer);
   if (ms) cardTimer = setTimeout(hideCard, ms);

@@ -2,18 +2,19 @@
 // No account, no server, nothing leaves the device.
 
 import { scope } from './auth.js';
+import { t as tr } from './i18n.js';
 
 // Each account on this phone has its own data; guests use the plain key.
 const KEY = `sakai.v1${scope()}`;
 
 // Colour + shape pairs so routes can be told apart without relying on colour alone.
 export const ROUTE_MARKS = [
-  { color: '#FFD400', shape: 'circle',   name: 'dilaw na bilog' },
-  { color: '#3DA9FC', shape: 'triangle', name: 'asul na tatsulok' },
-  { color: '#FF5C5C', shape: 'square',   name: 'pulang parisukat' },
-  { color: '#4CE07A', shape: 'star',     name: 'berdeng bituin' },
-  { color: '#C792EA', shape: 'diamond',  name: 'lilang diyamante' },
-  { color: '#FF9F1C', shape: 'cross',    name: 'kahel na krus' },
+  { color: '#FFD400', shape: 'circle',   name: tr('dilaw na bilog') },
+  { color: '#3DA9FC', shape: 'triangle', name: tr('asul na tatsulok') },
+  { color: '#FF5C5C', shape: 'square',   name: tr('pulang parisukat') },
+  { color: '#4CE07A', shape: 'star',     name: tr('berdeng bituin') },
+  { color: '#C792EA', shape: 'diamond',  name: tr('lilang diyamante') },
+  { color: '#FF9F1C', shape: 'cross',    name: tr('kahel na krus') },
 ];
 
 const DEFAULTS = {
@@ -24,7 +25,10 @@ const DEFAULTS = {
   speechRate: 1,
   useScreenReader: false,     // send announcements to aria-live instead of speech synth
   earlyWarnMeters: 600,       // "one or two stops before" the drop-off
-  familyNumber: '',
+  familyNumber: '',           // emergency contact's mobile number (SMS)
+  emergencyName: '',
+  emergencyEmail: '',
+  autoEmail: true,            // email the contact on board / arrive / lost
   trips: [],
   sampleTripsAdded: false,
 };

@@ -1,5 +1,6 @@
 // activity.js: a small on-phone history of trips and sightings ("Past activity").
 import { scope } from './auth.js';
+import { t as tr } from './i18n.js';
 
 const KEY = `sakai.activity.v1${scope()}`;
 const MAX = 60;
@@ -27,6 +28,7 @@ export const KIND = {
   maybe: { icon: 'circle-help', tone: 'warn' },
   arrive: { icon: 'flag', tone: 'ok' },
   lost: { icon: 'triangle-alert', tone: 'danger' },
+  family: { icon: 'mail', tone: '' },
   para: { icon: 'hand', tone: 'danger' },
 };
 
@@ -35,6 +37,6 @@ export function when(ts) {
   const time = d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
   if (d.toDateString() === now.toDateString()) return time;
   const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return `Kahapon ${time}`;
+  if (d.toDateString() === y.toDateString()) return tr('Kahapon {0}', time);
   return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 }

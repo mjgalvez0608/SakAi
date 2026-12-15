@@ -27,10 +27,14 @@ Live app: see the Vercel link in the repository's About section.
 | Tilt cues so the phone faces the road at any height ("Ibaba nang kaunti", tick when good) | `js/tilt.js` |
 | On board: says the drop-off, suggests sitting near the driver, GPS warning 1-2 stops before (strong vibration + voice), then "Para po" prompt | `js/ride.js` |
 | Backup loud "PARA PO" on a button, a double tap in pocket mode, or a shake | `js/ride.js` |
-| Dark screen while scanning, pocket mode on board, scans pause after 3 minutes, slower scanning below 20% battery, screen wake lock | `js/scanner.js`, `js/power.js` |
+| Dark screen while scanning, pocket mode on board (offered only to sighted commuters; blind and low-vision commuters use double-tap or shake), scans pause after 3 minutes, slower scanning below 20% battery, screen wake lock | `js/scanner.js`, `js/power.js` |
 | "Naliligaw ako" sends location to family; one-tap SMS with route and body number | `js/safety.js` |
 | Voice commands (hanap, sakay, para, tulong, biyahe, ulitin) and voice input for routes | `js/voice.js` |
 | Demo mode: sample sign photos played as an approaching, stopping, leaving vehicle; or upload your own photo/video | `js/sources.js`, `demo/` |
+| English by default; Filipino in Settings (screens and spoken alerts) | `js/i18n.js`, `js/lang-en.js`, `js/phrases.js` |
+| Emergency contact asked at setup; automatic email to them on boarding, arrival and "I'm lost" with map link, vehicle (route + body number) and destination; queued while offline | `js/notify.js` |
+| Skeleton loading while the AI models and map load | `index.html`, `css/styles.css` |
+| Light, dark or auto theme (Ink, Navy, Royal blue, Lime palette); eye logo | `css/styles.css`, `icons/` |
 | Installable PWA that works offline after the first scan | `manifest.webmanifest`, `sw.js` |
 
 ## Accounts and support (no server)
@@ -114,13 +118,16 @@ js/ride.js            on-board drop-off warnings and PARA PO backup
 js/tilt.js            tilt cues
 js/geo.js             GPS helpers and GPS simulation for demos
 js/safety.js          "Naliligaw ako" and family SMS
+js/notify.js          automatic emails to the emergency contact (FormSubmit, no key)
+js/i18n.js            English/Filipino switch
+js/lang-en.js         English text for every Filipino phrase
 js/voice.js           voice input and commands
 js/power.js           battery saver and wake lock
 js/sources.js         live camera and demo sources
 js/storage.js         settings and trips in localStorage
 sw.js                 offline cache
 vendor/               TensorFlow.js, COCO-SSD model, Tesseract.js (served locally)
-demo/                 sample sign images (made by the team for testing)
+demo/                 sample jeepney/tricycle photos (Canva AI-generated vehicles, route signs added by the team)
 ```
 
 ## External resources
@@ -138,6 +145,8 @@ demo/                 sample sign images (made by the team for testing)
 | OpenStreetMap tiles (tile.openstreetmap.org) | map images, needs internet | ODbL, free with attribution |
 | OSRM public demo server (router.project-osrm.org) | road route line on the map; falls back to a straight line | free, BSD-2-Clause software |
 | Atkinson Hyperlegible font (Braille Institute) | low-vision-friendly type | SIL Open Font License |
+| FormSubmit (formsubmit.co) | free form-to-email relay for emergency-contact emails; no account or API key; the contact confirms the first email once | free service |
+| Canva AI image generation | realistic jeepney and tricycle photos for demo mode | Canva content license |
 | Lucide icons | interface icons | ISC |
 | Vercel (free Hobby plan) and GitHub | hosting and source code | free tier |
 | NCDA PWD statistics via Inquirer (June 2025) | problem statement | cited |

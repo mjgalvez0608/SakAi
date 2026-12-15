@@ -5,6 +5,7 @@ import * as fb from './feedback.js';
 import * as geo from './geo.js';
 import * as power from './power.js';
 import { titleCase } from './phrases.js';
+import { t as tr } from './i18n.js';
 
 let stopWatch = null;
 let trip = null;
@@ -17,8 +18,8 @@ export function startRide(t, { simulate = false, onUpdateCb } = {}) {
   endRide(false);
   trip = t; stage = 0; onUpdate = onUpdateCb || (() => {});
   const drop = titleCase(t.dropOff || t.route);
-  fb.say(`Bababa ka sa ${drop}. Umupo malapit sa driver para madali kang makapagpara.`, { priority: true, force: true });
-  fb.showCard({ title: `Babaan: ${drop}`, detail: 'Umupo malapit sa driver.', markIndex: t.mark, kind: 'info', ms: 5000 });
+  fb.say(tr('Bababa ka sa {0}. Umupo malapit sa driver para madali kang makapagpara.', drop), { priority: true, force: true });
+  fb.showCard({ title: tr('Babaan: {0}', drop), detail: 'Umupo malapit sa driver.', markIndex: t.mark, kind: 'info', ms: 5000 });
   power.keepAwake(true);
   if (t.lat == null || t.lng == null) {
     onUpdate({ text: 'Walang naka-save na lokasyon ng babaan, kaya hindi makakapagbabala ang GPS. Idagdag ito sa Biyahe.' });
@@ -36,21 +37,21 @@ function onPosition(pos, target) {
   const m = Math.round(geo.metersBetween(pos, target));
   const warnAt = store.get().earlyWarnMeters;
   const drop = titleCase(trip.dropOff || trip.route);
-  onUpdate({ meters: m, simulated: !!pos.simulated, text: `${m} metro papuntang ${drop}${pos.simulated ? ' (demo)' : ''}` });
+  onUpdate({ meters: m, simulated: !!pos.simulated, text: tr('{0} metro papuntang {1}{2}', m, drop, pos.simulated ? ' (demo)' : '') });
   if (stage < 1 && m <= warnAt && m > 220) {
     stage = 1;
     fb.vibrate(fb.PATTERNS.dropOffSoon); fb.playSound('warn', 0, { force: true });
-    fb.say(`Malapit na, ${drop}. Maghanda nang bumaba sa susunod na isa o dalawang hintuan.`, { priority: true, force: true });
-    fb.showCard({ title: `Malapit na: ${drop}`, detail: 'Maghanda nang bumaba. Isa o dalawang hintuan pa.', markIndex: trip.mark, kind: 'warn', ms: 8000 });
+    fb.say(tr('Malapit na, {0}. Maghanda nang bumaba sa susunod na isa o dalawang hintuan.', drop), { priority: true, force: true });
+    fb.showCard({ title: tr('Malapit na: {0}', drop), detail: 'Maghanda nang bumaba. Isa o dalawang hintuan pa.', markIndex: trip.mark, kind: 'warn', ms: 8000 });
   } else if (stage < 2 && m <= 220 && m > 50) {
     stage = 2;
     fb.vibrate(fb.PATTERNS.dropOffNow); fb.playSound('warn', 0, { force: true });
-    fb.say(`Magpara na ngayon! Bababa ka na sa ${drop}. Sabihin: Para po. O i-double tap ang screen.`, { priority: true, force: true });
-    fb.showCard({ title: 'Magpara NGAYON', detail: `Bababa ka na sa ${drop}. I-double tap para sa malakas na PARA PO.`, markIndex: trip.mark, kind: 'warn', ms: 10000 });
+    fb.say(tr('Magpara na ngayon! Bababa ka na sa {0}. Sabihin: Para po. O i-double tap ang screen.', drop), { priority: true, force: true });
+    fb.showCard({ title: 'Magpara NGAYON', detail: tr('Bababa ka na sa {0}. I-double tap para sa malakas na PARA PO.', drop), markIndex: trip.mark, kind: 'warn', ms: 10000 });
   } else if (stage < 3 && m <= 50) {
     stage = 3;
     fb.vibrate(fb.PATTERNS.dropOffNow);
-    fb.say(`Nandito na ang ${drop}. Mag-ingat sa pagbaba.`, { priority: true, force: true });
+    fb.say(tr('Nandito na ang {0}. Mag-ingat sa pagbaba.', drop), { priority: true, force: true });
     if (stopWatch) { stopWatch(); stopWatch = null; }
   }
 }
