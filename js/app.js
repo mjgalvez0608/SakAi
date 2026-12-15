@@ -721,3 +721,18 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 window.sakai = { store, fb, scanner };   // for debugging in the browser console
 window.sakai_tracks = () => tracker.all();
+
+// ---------- loading animation ----------
+// Plays the rendered logo-to-vehicles loop while the app starts and while the AI loads.
+// With reduce motion on, the videos stay paused on the still logo.
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function playLoaders() { if (!calm) $$('.splash-video, .skel-video').forEach((v) => { v.play().catch(() => {}); }); }
+playLoaders();
+const splash = $('#splash');
+const hideSplash = () => {
+  if (!splash || splash.classList.contains('done')) return;
+  splash.classList.add('done');
+  setTimeout(() => { splash.hidden = true; splash.querySelector('video')?.pause(); }, 350);
+};
+setTimeout(hideSplash, Math.max(0, 1600 - performance.now()));
+new MutationObserver(() => { if (!$('#viewer-skel').hidden) playLoaders(); }).observe($('#viewer-skel'), { attributes: true, attributeFilter: ['hidden'] });

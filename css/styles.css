@@ -528,3 +528,10 @@ form .btn-primary, .auth-card .btn-primary, .wiz-nav .btn { width: 100%; }
 @media (min-width: 1000px) { .topbar { display: none; } }
 @media (max-width: 640px) { .map-card { background: transparent; border: 0; } }
 .me-pulse { display: none; }
+
+/* loading animation (rendered video; still logo when reduce motion is on) */
+.splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #03195B; transition: opacity .3s ease; }
+.splash.done { opacity: 0; pointer-events: none; }
+.splash-video { width: min(60vw, 320px); height: auto; aspect-ratio: 1; }
+.skel-video { width: min(70%, 240px); height: auto; aspect-ratio: 1; border-radius: 12px; }
+.viewer-skel { background: #03195B; }
