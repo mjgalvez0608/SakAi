@@ -6,8 +6,8 @@
   <title>SakAi: Accessible On-Device AI Travel Companion</title>
   <meta name="claude:search" content="SakAi is a mobile web app that helps commuters find the right jeepney or tricycle by reading route signs with on-device AI and speaking alerts. A person saves trips, scans the road or runs a demo with sample sign photos, and gets drop-off warnings. Dashboard with a map, a where-are-you-headed search, saved routes and past activity.">
   <meta name="description" content="SakAi helps blind, low-vision and other commuters find the right jeepney or tricycle and get off at the right stop. All AI runs on the phone. Free, no account.">
-  <meta name="theme-color" content="#F3F5FF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F2F8FF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#01040D" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SakAi: Accessible On-Device AI Travel Companion">
   <meta property="og:description" content="Finds your jeepney or tricycle, reads its route sign on your phone, and warns you before your stop. Free, private, made for blind, low-vision and senior commuters.">
@@ -38,7 +38,7 @@
           <div class="profile-name" id="profile-name">Kaibigan</div>
           <div class="profile-needs" id="profile-needs"></div>
         </div>
-        <button id="btn-theme" class="icon-btn theme-btn" aria-label="Palitan ang dark o light mode"><span class="ico-moon"><i data-icon="moon"></i></span><span class="ico-sun"><i data-icon="sun"></i></span></button>
+        <button id="btn-theme" class="theme-pill" role="switch" aria-checked="false"><i data-icon="moon" data-size="18"></i><span>Dark mode</span><span class="knob" aria-hidden="true"></span></button>
         <button class="icon-btn drawer-close" id="drawer-close" aria-label="Isara ang menu"><i data-icon="x"></i></button>
       </div>
       <nav class="side-nav" aria-label="Mga screen">
@@ -60,7 +60,7 @@
     <div class="content">
       <header class="topbar">
         <button class="icon-btn menu-btn" id="menu-btn" aria-label="Buksan ang menu" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
-        <div class="brand" aria-label="SakAi"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><b>Sak<span>Ai</span></b></div>
+        <div class="brand" aria-label="SakAi"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><b>Sak<span>Ai</span></b></div>
         <div class="topbar-actions">
           <button id="btn-voice" class="icon-btn" aria-label="Utos sa boses. Sabihin: hanap, sakay, para, tulong o biyahe"><i data-icon="mic"></i></button>
         </div>
@@ -70,7 +70,7 @@
         <!-- ================= SIGN UP / LOG IN ================= -->
         <section id="screen-signup" class="screen auth" hidden aria-labelledby="h-signup">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-signup" tabindex="-1">Gumawa ng account</h1>
             <p class="hint">Nasa telepono mo lang ang account. Walang ipinapadala sa internet.</p>
             <form id="signup-form" class="auth-form" novalidate>
@@ -93,7 +93,7 @@
 
         <section id="screen-login" class="screen auth" hidden aria-labelledby="h-login">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-login" tabindex="-1">Mag-log in</h1>
             <p class="hint">Kasama mo sa pagsakay ng dyip at traysikel.</p>
             <form id="login-form" class="auth-form" novalidate>
@@ -117,7 +117,7 @@
         <!-- ================= RECOVERY CODE (shown once after sign up or reset) ================= -->
         <section id="screen-recovery" class="screen auth" hidden aria-labelledby="h-recovery">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-recovery" tabindex="-1">I-save ang recovery code mo</h1>
             <p>Ito lang ang paraan para mabuksan ulit ang account kapag nakalimutan mo ang password. Hindi ito makikita ng SakAi team.</p>
             <p class="code-box mono" id="recovery-code" aria-live="polite"></p>
@@ -134,7 +134,7 @@
         <!-- ================= FORGOT PASSWORD ================= -->
         <section id="screen-forgot" class="screen auth" hidden aria-labelledby="h-forgot">
           <div class="auth-card">
-            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><span class="brand">Sak<span>Ai</span></span></div>
             <h1 id="h-forgot" tabindex="-1">Nakalimutan ang password</h1>
             <p class="hint">Gamitin ang recovery code na nakuha mo noong nag-sign up ka.</p>
             <form id="forgot-form" class="auth-form" novalidate>
@@ -161,7 +161,7 @@
           </div>
 
           <div class="wiz-step" data-step="1">
-            <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span>
+            <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#5AA8FD" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span>
             <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
             <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account at libre.</p>
             <label class="field field-lg">Ano ang pangalan mo?

@@ -94,6 +94,7 @@ export default {
 
   'Hakbang {0} ng {1}': 'Step {0} of {1}',
   'Bumalik': 'Back',
+  'Dark mode': 'Dark mode',
   'Susunod': 'Next',
   'Pumili ng isa.': 'Please choose one.',
   'Puwedeng piliin ang lahat ng tugma, o wala.': 'Pick all that fit, or none.',

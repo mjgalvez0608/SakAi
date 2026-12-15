@@ -27,8 +27,8 @@ function meIcon() {
   const initial = esc(((store.get().name || '').trim()[0] || '•').toUpperCase());
   const html = `<div class="me-pin"><span class="me-pulse"></span>
     <svg viewBox="0 0 44 56" width="44" height="56" aria-hidden="true">
-      <path d="M22 54 C22 54 4 34.5 4 21.5 A18 18 0 0 1 40 21.5 C40 34.5 22 54 22 54 Z" fill="#0B1A5C" stroke="#fff" stroke-width="3"/>
-      <circle cx="22" cy="21.5" r="11.5" fill="#D4F53C"/>
+      <path d="M22 54 C22 54 4 34.5 4 21.5 A18 18 0 0 1 40 21.5 C40 34.5 22 54 22 54 Z" fill="#03195B" stroke="#fff" stroke-width="3"/>
+      <circle cx="22" cy="21.5" r="11.5" fill="#CBE9FD"/>
     </svg><b>${initial}</b><span class="me-tag">${esc(tr('Ikaw'))}</span></div>`;
   return L.divIcon({ className: 'pin me', html, iconSize: [44, 56], iconAnchor: [22, 54] });
 }
@@ -146,7 +146,7 @@ async function drawRoute(trip) {
   if (selected !== trip) return;
   routeLine = L.layerGroup([
     L.polyline(coords, { color: '#FFFFFF', weight: 11, opacity: 0.95 }),
-    L.polyline(coords, { color: '#2F5BFF', weight: 6, opacity: 1 }),
+    L.polyline(coords, { color: '#1951FC', weight: 6, opacity: 1 }),
   ]).addTo(map);
   map.fitBounds(L.latLngBounds(coords).pad(0.25));
 }

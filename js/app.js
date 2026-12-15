@@ -673,12 +673,14 @@ function setTheme(t) {
   try { localStorage.setItem('sakai.theme', t); } catch { /* private mode */ }
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   $$('input[name=theme]').forEach((r) => { r.checked = r.value === t; });
+  $('#btn-theme').setAttribute('aria-checked', String(isDark()));
 }
 function isDark() {
   const t = getTheme();
   return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 }
 $$('input[name=theme]').forEach((r) => r.addEventListener('change', () => { setTheme(r.value); fb.say(r.value === 'dark' ? 'Dark mode.' : r.value === 'light' ? 'Light mode.' : 'Sumusunod sa telepono.'); }));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => $('#btn-theme').setAttribute('aria-checked', String(isDark())));
 $('#btn-theme').addEventListener('click', () => { const d = !isDark(); setTheme(d ? 'dark' : 'light'); fb.say(d ? 'Dark mode.' : 'Light mode.'); });
 setTheme(getTheme());
 // language: English by default, Filipino in Settings (reloads the app in the new language)
