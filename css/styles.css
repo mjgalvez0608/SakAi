@@ -535,3 +535,6 @@ form .btn-primary, .auth-card .btn-primary, .wiz-nav .btn { width: 100%; }
 .splash-video { width: min(60vw, 320px); height: auto; aspect-ratio: 1; }
 .skel-video { width: min(70%, 240px); height: auto; aspect-ratio: 1; border-radius: 12px; }
 .viewer-skel { background: #03195B; }
+
+/* phone: the search card already has a mic, so no separate voice command button */
+@media (max-width: 999px) { .voice-row { display: none; } }
