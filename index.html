@@ -279,6 +279,7 @@
             </div>
             <div id="dark-layer" class="dark-layer" hidden>Madilim ang screen para makatipid. Tuloy ang paghahanap.</div>
           </div>
+          <p id="ocr-live" class="ocr-live" aria-live="off"><b>Nabasa:</b> <span id="ocr-live-text">—</span></p>
           <p id="tilt-status" class="hint" aria-live="off"></p>
 
           <button id="scan-toggle" class="btn btn-primary btn-lg" aria-pressed="false"><i data-icon="scan-line"></i><span>Simulan gamit ang camera</span></button>
@@ -317,7 +318,13 @@
               <div class="ride-dest" id="ride-dest"></div>
               <div id="ride-status" class="ride-distance" role="status" aria-live="polite"></div>
               <div class="ride-bar"><span id="ride-bar"></span></div>
+              <div id="ride-gps" class="ride-gps"></div>
             </div>
+            <div class="ride-map-wrap">
+              <div id="ride-map" class="ride-map" role="img" aria-label="Mapa ng biyahe: ikaw at ang babaan"></div>
+              <button type="button" id="ride-center" class="map-btn ride-center" aria-label="Ipakita ako sa mapa"><i data-icon="locate-fixed"></i></button>
+            </div>
+            <p class="hint ride-hint">Pindutin nang matagal ang mapa para ilipat ang babaan.</p>
             <button id="para-btn" class="btn btn-para"><i data-icon="hand" data-size="44"></i><span>PARA PO</span></button>
             <div class="btn-row">
               <button id="pocket-btn" class="btn btn-outline"><i data-icon="moon"></i><span>Pocket mode</span></button>
@@ -357,10 +364,15 @@
               <span class="with-mic"><input name="dropOff" autocomplete="off" placeholder="hal. SM North EDSA">
               <button type="button" class="round-btn mic" data-for="dropOff" aria-label="Sabihin ang babaan"><i data-icon="mic"></i></button></span>
             </label>
+            <div class="btn-row">
+              <button type="button" id="find-drop" class="btn btn-outline"><i data-icon="search"></i><span>Hanapin sa mapa</span></button>
+              <button type="button" id="use-here" class="btn btn-outline"><i data-icon="locate-fixed"></i><span>Gamitin ang lokasyon ko ngayon</span></button>
+            </div>
+            <div id="trip-map" class="trip-map" role="img" aria-label="Mapa ng babaan. I-tap para ilagay ang pin."></div>
+            <p class="hint">I-tap ang mapa para ilagay ang babaan.</p>
             <label class="field">Lokasyon ng babaan (lat, lng)
               <input name="coords" autocomplete="off" placeholder="14.6566, 121.0300">
             </label>
-            <button type="button" id="use-here" class="btn btn-outline"><i data-icon="locate-fixed"></i><span>Gamitin ang lokasyon ko ngayon</span></button>
             <label class="field">Larawan ng palatandaan (para sa pamilya)
               <input name="photo" type="file" accept="image/*">
             </label>

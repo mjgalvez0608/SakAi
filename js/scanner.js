@@ -6,7 +6,7 @@ import * as fb from './feedback.js';
 import * as tracker from './tracker.js';
 import { loadDetector, detectVehicles } from './detector.js';
 import { loadOCR, readRegion, isBusy } from './ocr.js';
-import { matchTrips, MATCH } from './matcher.js';
+import { matchTrips, matchKnown, MATCH } from './matcher.js';
 import { sentence, titleCase, VEHICLE, STATE, DIRECTION, distance } from './phrases.js';
 import * as power from './power.js';
 import { t as tr } from './i18n.js';
@@ -44,6 +44,7 @@ export async function start(src) {
   canvas.height = overlay.height = Math.round(h * k);
   tracker.reset();
   recent.clear();
+  frameHits.length = 0; signSaid.clear(); lastFrameOcr = 0;
   hints = []; lastDraw = 0;
   running = true;
   startedAt = performance.now();
@@ -113,9 +114,54 @@ async function tick() {
     const due = tracks
       .filter((t) => now - t.lastSeen < 300 && now - t.lastOcr > OCR_GAP_MS)
       .sort((a, b) => (b.box[2] * b.box[3]) - (a.box[2] * a.box[3]))[0];
-    if (due) readSign(due);
+    // A vehicle whose sign stays unreadable: also try reading the whole view now and then.
+    if (due && !due.readings.some(Boolean) && (due.ocrRound || 0) >= 2 && now - lastFrameOcr > FRAME_OCR_GAP_MS * 2) readFrame();
+    else if (due) readSign(due);
+    // No vehicle to read (or a sign held up to the camera): read the whole view every ~1 s.
+    else if (now - lastFrameOcr > FRAME_OCR_GAP_MS) readFrame();
   }
   for (const t of tracks) decide(t, W, H, now);
+}
+
+// ---- signs read from the whole view, without a vehicle box ----
+const FRAME_OCR_GAP_MS = 1000;
+let lastFrameOcr = 0;
+const frameHits = [];              // last few frame readings: trip id, 'k:NAME' or null
+const signSaid = new Map();        // what was announced from a bare sign, and when
+async function readFrame() {
+  lastFrameOcr = performance.now();
+  const W = canvas.width, H = canvas.height;
+  const res = await readRegion(canvas, [W * 0.04, H * 0.04, W * 0.92, H * 0.92], { maxBands: 4, width: Math.min(1000, Math.round(W * 1.1)), fallback: true });
+  if (!res || !running) return;
+  const trips = store.get().trips;
+  const m = matchTrips(res.text, trips);
+  const k = m ? null : matchKnown(res.text);
+  frameHits.push(m ? m.trip.id : k ? `k:${k.name}` : null);
+  if (frameHits.length > 4) frameHits.shift();
+  onEvent({ type: 'ocr', text: res.text, match: m ? m.trip.route : k ? k.name : null, frame: true });
+  const key = frameHits[frameHits.length - 1];
+  if (!key || frameHits.filter((h) => h === key).length < 2) return;   // 2 of the last 4 must agree
+  const last = signSaid.get(key);
+  if (last && performance.now() - last < REPEAT_MS) return;
+  signSaid.set(key, performance.now());
+  if (m) {
+    const trip = m.trip, name = titleCase(trip.route);
+    const sure = m.score >= MATCH;
+    if (sure) {
+      fb.routeAlert({ trip, kind: 'match', text: tr('{0}. Nabasa ang karatula.', name), cardTitle: name, cardDetail: tr('Nabasa ang karatula') });
+    } else {
+      fb.routeAlert({ trip, kind: 'maybe', text: tr('Parang {0}, pero hindi sigurado. Itanong sa pinto: {0} po ba ito?', name),
+        cardTitle: `${name}?`, cardDetail: 'Hindi sigurado. Itanong sa pinto:', cardQuote: tr('{0} po ba ito?', name) });
+    }
+    onEvent({ type: 'match', trip, motion: null, sure });
+  } else sayUnsaved(key);
+}
+
+// A route we know of but the person has not saved: say it once, so they know the camera works.
+function sayUnsaved(key) {
+  const name = titleCase(key.slice(2));
+  fb.say(tr('Nabasa: {0}. Wala ito sa mga ruta mo.', name), { priority: true });
+  fb.showCard({ title: name, detail: tr('Wala ito sa mga ruta mo.'), kind: 'info', ms: 4000 });
 }
 
 async function readSign(track) {
@@ -123,14 +169,24 @@ async function readSign(track) {
   track.ocrRound = (track.ocrRound || 0) + 1;
   // ocr.js finds the text bands on the vehicle (route board, via plate, TODA name,
   // body number) and reads only those.
-  const res = await readRegion(canvas, clip(track.box));
+  const box = clip(track.box);
+  const res = await readRegion(canvas, box, { width: Math.min(1000, Math.max(600, Math.round(box[2] * 1.1))), fallback: true });
   if (!res) return;
   track.lastText = res.text;
   const m = matchTrips(res.text, store.get().trips);
   tracker.addReading(track, m ? {
     tripId: m.trip.id, strong: m.score >= MATCH, viaOk: m.viaOk, numberOk: m.numberOk, text: res.text,
   } : null);
-  onEvent({ type: 'ocr', text: res.text, match: m ? m.trip.route : null });
+  const k = m ? null : matchKnown(res.text);
+  onEvent({ type: 'ocr', text: res.text, match: m ? m.trip.route : k ? k.name : null });
+  if (k) {
+    const key = `k:${k.name}`;
+    frameHits.push(key); if (frameHits.length > 4) frameHits.shift();
+    const last = signSaid.get(key);
+    if (frameHits.filter((h) => h === key).length >= 2 && !(last && performance.now() - last < REPEAT_MS)) {
+      signSaid.set(key, performance.now()); sayUnsaved(key);
+    }
+  }
 }
 
 function clip([x, y, w, h]) {

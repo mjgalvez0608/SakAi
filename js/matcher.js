@@ -61,12 +61,18 @@ export const MAYBE = 0.62;     // probably, but say "hindi sigurado"
  * Compare one OCR reading against the saved trips.
  * Returns { trip, score, viaOk, numberOk } for the best trip, or null.
  */
+// "BAGBAG TODA": the word TODA is small on the tricycle and often unreadable, so match on the place name.
+function core(route) {
+  const n = normalize((route || '').replace(/\bTODA\b/i, ''));
+  return n.length >= 4 ? n : normalize(route);
+}
+
 export function matchTrips(ocrText, trips) {
   const hay = normalize(ocrText);
   const hayDigits = normalize(ocrText, true);
   let best = null;
   for (const trip of trips) {
-    const needle = normalize(trip.route);
+    const needle = core(trip.route);
     if (needle.length < 3) continue;
     const score = windowSimilarity(needle, hay);
     if (!best || score > best.score) {
@@ -97,4 +103,19 @@ export function suggestPlace(input) {
     if (s > best.score) best = { name, score: s };
   }
   return best.score >= 0.7 ? best.name : input.trim().toUpperCase();
+}
+
+/** A route name that is not saved but is a known place (so we can still say what the sign says). */
+export function matchKnown(ocrText) {
+  const hay = normalize(ocrText);
+  let best = null;
+  for (const name of KNOWN_PLACES) {
+    const n = core(name);
+    if (n.length < 4) continue;
+    const s = windowSimilarity(n, hay);
+    // Unsaved places need a closer reading than saved trips: short names (Ayala) are easy to fake from noise.
+    const need = n.replace(/ /g, '').length <= 6 ? 0.9 : 0.85;
+    if (s >= need && (!best || s > best.score)) best = { name, score: s };
+  }
+  return best;
 }

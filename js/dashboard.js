@@ -10,12 +10,13 @@ import { currentPosition, metersBetween } from './geo.js';
 import { normalize, levenshtein } from './matcher.js';
 import { titleCase, VEHICLE } from './phrases.js';
 import { t as tr } from './i18n.js';
+import * as places from './places.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = fb.escapeHTML;
 const MANILA = [14.6091, 121.0223];
 
-let map = null, meMarker = null, routeLine = null;
+let map = null, meMarker = null, routeLine = null, foundPin = null;
 const pins = new Map();
 let me = null;
 let selected = null;
@@ -42,6 +43,7 @@ export function init(handlers) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.trip) select(store.get().trips.find((t) => t.id === b.dataset.trip));
     if (b.dataset.add !== undefined) actions.addTrip($('#search-input').value);
+    if (b.dataset.find !== undefined) findPlace($('#search-input').value);
   });
   $('#search-mic').addEventListener('click', listen);
   $('#search-scan').addEventListener('click', () => actions.scan(selected));
@@ -84,6 +86,8 @@ function ensureMap() {
   const done = () => document.getElementById('map-card')?.classList.remove('is-loading');
   tiles.once('load', done); setTimeout(done, 8000);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // long press (right click on a computer): pick that spot as a drop-off
+  map.on('contextmenu', (e) => showSpot(e.latlng.lat, e.latlng.lng, ''));
   locate(false);
 }
 
@@ -178,6 +182,7 @@ function renderResults(q) {
   const rs = results(q);
   if (!q.trim() && document.activeElement !== $('#search-input')) { list.hidden = true; return; }
   list.innerHTML = rs.slice(0, 4).map(({ trip }) => `<li><button type="button" data-trip="${trip.id}">${markSVG(trip, 30)}<span>${esc(titleCase(trip.dropOff || trip.route))}<small>${VEHICLE[trip.vehicle]} ${esc(titleCase(trip.route))}${trip.via ? ` via ${esc(titleCase(trip.via))}` : ''}</small></span></button></li>`).join('')
+    + (q.trim() ? `<li><button type="button" data-find>${icon('map-pin')}<span>${tr('Hanapin sa mapa: “{0}”', esc(q.trim()))}</span></button></li>` : '')
     + (q.trim() ? `<li><button type="button" data-add>${icon('plus')}<span>${tr('Magdagdag ng rutang papuntang “{0}”', esc(q.trim()))}</span></button></li>` : '');
   list.hidden = !list.innerHTML;
 }
@@ -220,6 +225,52 @@ export function select(trip) {
   fb.say(tr('{0}. Sumakay sa {1} na {2}. Pindutin ang Hanapin kapag nasa kalsada ka na.', titleCase(trip.dropOff || trip.route), veh, titleCase(trip.route)), { priority: true });
   drawRoute(trip);
 }
+// ---------- any place: search by name or long-press the map ----------
+async function findPlace(q) {
+  q = (q || '').trim(); if (!q) return;
+  $('#search-results').hidden = true;
+  fb.say(tr('Hinahanap ang {0} sa mapa…', q), { priority: true });
+  try {
+    const [r] = await places.search(q, me);
+    if (!r) { fb.say(tr('Walang nahanap na {0}. Subukan ang ibang pangalan, o pindutin nang matagal ang mapa.', q), { priority: true, force: true }); return; }
+    showSpot(r.lat, r.lng, r.name);
+  } catch { fb.say('Hindi makapaghanap ngayon. Kailangan ng internet para dito.', { priority: true, force: true }); }
+}
+
+function showSpot(lat, lng, name) {
+  if (!map) return;
+  const html = `<svg viewBox="0 0 32 42" width="38" height="50" aria-hidden="true"><path d="M16 41 C16 41 2 25.5 2 15 A14 14 0 0 1 30 15 C30 25.5 16 41 16 41 Z" fill="#03195B" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5.5" fill="#fff"/></svg>`;
+  const ic = L.divIcon({ className: 'pin found-pin', html, iconSize: [38, 50], iconAnchor: [19, 49] });
+  if (foundPin) foundPin.setLatLng([lat, lng]); else foundPin = L.marker([lat, lng], { icon: ic, keyboard: false, zIndexOffset: 900 }).addTo(map);
+  const spot = { lat, lng, name };
+  const box = document.createElement('div'); box.className = 'place-pop';
+  const draw = () => {
+    const d = me ? metersBetween({ lat: me[0], lng: me[1] }, spot) : null;
+    const dist = d == null ? '' : d > 1000 ? tr('{0} km mula sa iyo', (d / 1000).toFixed(1)) : tr('{0} m mula sa iyo', Math.round(d));
+    box.innerHTML = `<b>${esc(spot.name || tr('Napiling lugar'))}</b>${dist ? `<small>${dist}</small>` : ''}
+      <button type="button" class="primary" data-go="ride">${esc(tr('Sumakay papunta rito (live GPS)'))}</button>
+      ${selected ? `<button type="button" data-go="move">${esc(tr('Gawing babaan ng {0}', titleCase(selected.route)))}</button>` : ''}
+      <button type="button" data-go="new">${esc(tr('I-save bilang bagong ruta'))}</button>`;
+  };
+  draw();
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    map.closePopup();
+    if (b.dataset.go === 'ride') actions.rideTo(spot);
+    if (b.dataset.go === 'new') actions.addTrip(spot.name, spot);
+    if (b.dataset.go === 'move' && selected) {
+      store.updateTrip(selected.id, { lat, lng, dropOff: spot.name || selected.dropOff });
+      const t = store.get().trips.find((x) => x.id === selected.id);
+      fb.say(tr('Inilipat ang babaan ng {0}.', titleCase(t.route)), { priority: true, force: true });
+      foundPin.remove(); foundPin = null; select(t);
+    }
+  });
+  map.setView([lat, lng], Math.max(map.getZoom(), 15), { animate: false });
+  foundPin.bindPopup(box, { minWidth: 200, autoPanPadding: [12, 12] }).openPopup();
+  fb.say(tr('{0}. Pumili: sumakay papunta rito, o i-save bilang ruta.', spot.name || tr('Napiling lugar')), { priority: true });
+  if (!name) places.reverse(lat, lng).then((n) => { if (n) { spot.name = n; draw(); } }).catch(() => {});
+}
+
 function clearSelection() { selected = null; $('#trip-panel').hidden = true; if (routeLine) { routeLine.remove(); routeLine = null; } }
 
 // ---------- routes + past activity ----------

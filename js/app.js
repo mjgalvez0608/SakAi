@@ -13,6 +13,8 @@ import * as voice from './voice.js';
 import * as power from './power.js';
 import * as tracker from './tracker.js';
 import { currentPosition } from './geo.js';
+import * as ridemap from './ridemap.js';
+import * as places from './places.js';
 import { suggestPlace } from './matcher.js';
 import { titleCase, VEHICLE } from './phrases.js';
 import * as activity from './activity.js';
@@ -321,6 +323,7 @@ scanner.init({
   onEventCb(ev) {
     if (ev.type === 'status') { scanStatus(ev.text); $('#skel-caption').textContent = ev.text; }
     if (ev.type === 'loading') { $('#viewer-skel').hidden = !ev.on; $('#viewer').setAttribute('aria-busy', String(ev.on)); }
+    if (ev.type === 'ocr') $('#ocr-live-text').textContent = `${ev.text || tr('(walang nabasa)')}${ev.match ? `  →  ${titleCase(ev.match)}` : ''}`;
     if (ev.type === 'ocr') $('#ocr-text').textContent = `${ev.text || '(walang nabasa)'}${ev.match ? `  →  ${ev.match}` : ''}`;
     if (ev.type === 'match') {
       lastMatch = ev;
@@ -436,7 +439,10 @@ function beginRide(trip) {
   ride.startRide(trip, {
     simulate: $('#ride-simulate').checked,
     onUpdateCb: (u) => {
-      if (u.meters == null) { $('#ride-status').textContent = u.text; return; }
+      if (u.meters == null) { $('#ride-status').textContent = u.text; $('#ride-gps').textContent = ''; return; }
+      if (u.pos) ridemap.update(u.pos);
+      $('#ride-gps').textContent = u.simulated ? tr('Demo GPS (gaya-gaya)')
+        : u.acc > 150 ? tr('GPS ±{0} m: mahina ang signal, hinihintay na luminaw', Math.round(u.acc)) : tr('Live GPS ±{0} m', Math.round(u.acc || 0));
       if (rideStart == null) rideStart = u.meters;
       $('#ride-status').textContent = u.meters > 1000 ? tr('{0} km pa', (u.meters / 1000).toFixed(1)) : u.meters > 50 ? tr('{0} metro pa', u.meters) : 'Nandito na';
       $('#ride-bar').style.width = `${Math.min(100, Math.round(100 * (1 - u.meters / Math.max(rideStart, 1))))}%`;
@@ -452,7 +458,22 @@ function beginRide(trip) {
   img.hidden = !trip.landmarkPhoto;
   if (trip.landmarkPhoto) { img.src = trip.landmarkPhoto; img.alt = tr('Palatandaan ng babaan: {0}', trip.dropOff); }
   renderRide();
+  const hasSpot = trip.lat != null;
+  $('.ride-map-wrap').hidden = !hasSpot; $('.ride-hint').hidden = !hasSpot;
+  if (hasSpot) requestAnimationFrame(() => ridemap.start(trip, moveRideDrop));
 }
+
+// Long press on the ride map: the drop-off moves there and the alerts start over.
+async function moveRideDrop(lat, lng) {
+  ride.moveDrop(lat, lng); ridemap.setDrop(lat, lng);
+  rideStart = null; arrivedMailed = false;
+  fb.say('Inilipat ang babaan. Magbababala ulit ako bago dumating.', { priority: true, force: true });
+  try {
+    const name = await places.reverse(lat, lng);
+    if (name && ride.current()) { ride.moveDrop(lat, lng, name); $('#ride-dest').textContent = tr('Papuntang {0}', name); }
+  } catch { /* offline: keep the old name */ }
+}
+$('#ride-center').addEventListener('click', () => ridemap.fit());
 $('#para-btn').addEventListener('click', () => { ride.paraPo(); activity.log('para', 'PARA PO', 'Pinindot ang PARA PO'); });
 $('#ride-end').addEventListener('click', () => { ride.endRide(); ride.listenShake(false); renderRide(); });
 $('#sms-btn').addEventListener('click', () => { const t = ride.current(); if (t) safety.tellFamily(t); });
@@ -512,7 +533,58 @@ function openTripForm(trip = null) {
   f.classList.toggle('is-tricycle', f.vehicle.value === 'tricycle');
   f.hidden = false;
   f.route.focus();
+  requestAnimationFrame(syncTripMap);
 }
+
+// ---- drop-off picker on the trip form: tap the map, or search a place by name ----
+let tripMap = null, tripPin = null;
+function tripCoords() {
+  const m = $('#trip-form').coords.value.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+}
+function syncTripMap() {
+  if (!window.L) return;
+  if (!tripMap) {
+    tripMap = L.map('trip-map', { zoomControl: true, attributionControl: true }).setView([14.6091, 121.0223], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(tripMap);
+    tripMap.on('click', (e) => setTripSpot(e.latlng.lat, e.latlng.lng, null, true));
+  }
+  tripMap.invalidateSize();
+  const c = tripCoords();
+  if (c) { placeTripPin(c); tripMap.setView(c, 16); }
+  else {
+    if (tripPin) { tripPin.remove(); tripPin = null; }
+    currentPosition(6000).then((p) => { if (!tripCoords()) tripMap.setView([p.lat, p.lng], 15); }).catch(() => {});
+  }
+}
+function placeTripPin(ll) {
+  const html = '<svg viewBox="0 0 32 42" width="34" height="45" aria-hidden="true"><path d="M16 41 C16 41 2 25.5 2 15 A14 14 0 0 1 30 15 C30 25.5 16 41 16 41 Z" fill="#1951FC" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5.5" fill="#fff"/></svg>';
+  const icon = L.divIcon({ className: 'pin stop-pin', html, iconSize: [34, 45], iconAnchor: [17, 44] });
+  if (tripPin) tripPin.setLatLng(ll); else tripPin = L.marker(ll, { icon, keyboard: false }).addTo(tripMap);
+}
+async function setTripSpot(lat, lng, name, lookUpName) {
+  const f = $('#trip-form');
+  f.coords.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  placeTripPin([lat, lng]);
+  if (name && !f.dropOff.value.trim()) f.dropOff.value = name;
+  fb.say(tr('Nailagay ang babaan{0}.', name ? `: ${name}` : ''), { priority: true });
+  if (lookUpName && !f.dropOff.value.trim()) {
+    try { const n = await places.reverse(lat, lng); if (n && !f.dropOff.value.trim()) { f.dropOff.value = n; fb.say(tr('Nailagay ang babaan{0}.', `: ${n}`)); } } catch { /* offline */ }
+  }
+}
+$('#trip-form').coords.addEventListener('change', () => { const c = tripCoords(); if (c && tripMap) { placeTripPin(c); tripMap.setView(c, 16); } });
+$('#find-drop').addEventListener('click', async () => {
+  const f = $('#trip-form'); const q = f.dropOff.value.trim();
+  if (!q) { fb.say('Isulat muna kung saan bababa, saka pindutin ang Hanapin sa mapa.', { priority: true, force: true }); f.dropOff.focus(); return; }
+  try {
+    const near = await currentPosition(4000).then((p) => [p.lat, p.lng]).catch(() => null);
+    const [r] = await places.search(q, near);
+    if (!r) { fb.say(tr('Walang nahanap na {0}. Subukan ang ibang pangalan, o i-tap ang mapa.', q), { priority: true, force: true }); return; }
+    tripMap.setView([r.lat, r.lng], 16);
+    setTripSpot(r.lat, r.lng, null, false);
+    fb.say(tr('Nahanap: {0}. Tama ba ang pin? Kung hindi, i-tap ang tamang lugar.', r.name), { priority: true, force: true });
+  } catch { fb.say('Hindi makapaghanap ngayon. Kailangan ng internet para dito. I-tap na lang ang mapa.', { priority: true, force: true }); }
+});
 $('#add-trip').addEventListener('click', () => openTripForm());
 $('#routes-add').addEventListener('click', (e) => { e.preventDefault(); go('trips'); openTripForm(); });
 $('#trip-cancel').addEventListener('click', () => { $('#trip-form').hidden = true; $('#add-trip').focus(); });
@@ -543,6 +615,7 @@ $('#use-here').addEventListener('click', async () => {
   try {
     const p = await currentPosition();
     $('#trip-form').coords.value = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
+    if (tripMap) { placeTripPin([p.lat, p.lng]); tripMap.setView([p.lat, p.lng], 16); }
     fb.say('Nakuha ang lokasyon.');
   } catch { fb.say('Hindi makuha ang lokasyon. Buksan ang Location.', { priority: true }); }
 });
@@ -709,7 +782,13 @@ function confirmDelete(id) {
 dashboard.init({
   scan: (trip) => { go('scan'); if (trip) scanStatus(tr('Hinahanap: {0}. Pindutin ang Simulan.', titleCase(trip.route))); },
   ride: (trip) => { go('ride'); beginRide(trip); },
-  addTrip: (dropOff) => { go('trips'); openTripForm(); $('#trip-form').dropOff.value = dropOff || ''; },
+  addTrip: (dropOff, spot) => {
+    go('trips'); openTripForm(); const f = $('#trip-form');
+    f.dropOff.value = dropOff || '';
+    if (spot) { f.coords.value = `${spot.lat.toFixed(6)}, ${spot.lng.toFixed(6)}`; requestAnimationFrame(syncTripMap); }
+  },
+  // A drop-off picked on the map that has no saved route yet: also lets a person try the GPS alerts.
+  rideTo: (spot) => { go('ride'); beginRide({ id: '', vehicle: 'jeepney', route: spot.name || 'Babaan', dropOff: spot.name || '', lat: spot.lat, lng: spot.lng }); },
 });
 
 renderSetup();
