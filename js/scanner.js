@@ -19,6 +19,8 @@ let canvas, ctx, overlay, octx;
 let startedAt = 0;
 let onEvent = () => {};
 let lastStatus = '';
+let hints = [];            // where demo sources say the vehicle is, from the latest drawn frame
+let lastDraw = 0;
 const recent = new Map();   // tripId -> { state, at }: stops repeats when a vehicle is re-detected
 const REPEAT_MS = 20000;
 
@@ -41,6 +43,7 @@ export async function start(src) {
   canvas.height = overlay.height = Math.round(h * k);
   tracker.reset();
   recent.clear();
+  hints = []; lastDraw = 0;
   running = true;
   startedAt = performance.now();
   status('Inihahanda ang AI…');
@@ -54,6 +57,7 @@ export async function start(src) {
   }
   if (!running || source !== src) return;
   status(source.kind === 'camera' ? 'Naghahanap ng dyip o traysikel…' : `Demo: ${source.label}`);
+  requestAnimationFrame(paint);
   fb.say(source.kind === 'camera' ? 'Naghahanap na. Hawakan ang telepono na nakaharap sa kalsada.' : 'Demo mode. Naghahanap na.', { priority: true });
   loop();
 }
@@ -82,9 +86,16 @@ async function loop() {
   setTimeout(() => requestAnimationFrame(loop), wait);
 }
 
+// The preview is painted on every animation frame (up to 60 fps, 24 fps in power-saving),
+// so it moves smoothly even though detection and sign reading run slower.
+function paint(t) {
+  if (!running || !source) return;
+  if (t - lastDraw >= (power.saving() ? 41 : 15)) { hints = source.draw(ctx, canvas.width, canvas.height); lastDraw = t; }
+  requestAnimationFrame(paint);
+}
+
 async function tick() {
   const W = canvas.width, H = canvas.height;
-  const hints = source.draw(ctx, W, H);
   let dets = await detectVehicles(canvas);
   // Demo sources pass where the vehicle is in case COCO-SSD misses a drawing or photo.
   if (!dets.length && hints.length) dets = hints;
@@ -138,18 +149,21 @@ function decide(track, W, H, now) {
     // Honest uncertainty: the route name agrees but the "via" street could not be read.
     if (trip.via && c.viaOk === false && !track.announced.via) {
       track.announced.via = true;
+      track.viaAt = performance.now();
       track.announced.state = 'via';
       recent.set(trip.id, { state: 'via', at: performance.now() });
       const via = titleCase(trip.via);
       fb.routeAlert({
         trip, kind: 'maybe',
         text: `${name}, hindi sigurado kung via ${via}. Itanong sa pinto: Dadaan po ba sa ${via}?`,
-        cardTitle: `${name}?`, cardDetail: `Hindi sigurado kung via ${via}. Itanong: "Dadaan po ba sa ${via}?"`,
+        cardTitle: `${name}?`, cardDetail: `Hindi sigurado kung via ${via}. Itanong sa pinto:`, cardQuote: `Dadaan po ba sa ${via}?`,
       });
       onEvent({ type: 'match', trip, motion: mo, sure: false });
       return;
     }
     if (mo.state === 'unknown' || mo.state === track.announced.state) return;
+    // let the "hindi sigurado" card and question finish before the next update
+    if (track.viaAt && performance.now() - track.viaAt < 6000) return;
     const prev = recent.get(trip.id);
     if (prev && prev.state === mo.state && performance.now() - prev.at < REPEAT_MS) { track.announced.state = mo.state; return; }
     // Do not repeat "papalapit" after it has been said; announce stop and leave once each.
@@ -180,7 +194,7 @@ function decide(track, W, H, now) {
     fb.routeAlert({
       trip, kind: 'maybe',
       text: `Parang ${name}, pero hindi sigurado. Itanong sa pinto: ${name} po ba ito?`,
-      cardTitle: `${name}?`, cardDetail: `Hindi sigurado. Itanong: "${name} po ba ito?"`,
+      cardTitle: `${name}?`, cardDetail: 'Hindi sigurado. Itanong sa pinto:', cardQuote: `${name} po ba ito?`,
     });
     onEvent({ type: 'match', trip, motion: mo, sure: false });
   }

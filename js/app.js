@@ -17,6 +17,7 @@ import { titleCase, VEHICLE } from './phrases.js';
 import * as activity from './activity.js';
 import * as dashboard from './dashboard.js';
 import * as auth from './auth.js';
+import { APP_VERSION, SUPPORT_EMAIL, SUPPORT_SMS } from './config.js';
 import { icon, hydrateIcons } from './icons.js';
 
 hydrateIcons();
@@ -34,18 +35,22 @@ const SAMPLE_TRIPS = [
 ];
 
 // ---------------- navigation ----------------
-const SCREENS = ['signup', 'login', 'setup', 'home', 'scan', 'ride', 'trips', 'activity', 'settings', 'terms'];
+const SCREENS = ['signup', 'login', 'forgot', 'recovery', 'setup', 'home', 'help', 'scan', 'ride', 'trips', 'activity', 'settings', 'terms'];
 function show(name, { focus = true } = {}) {
   if (!SCREENS.includes(name)) name = 'home';
-  const authScreen = name === 'signup' || name === 'login';
+  const authScreen = ['signup', 'login', 'forgot'].includes(name);
+  const pendingCode = sessionStorage.getItem('sakai.pendingCode');
   if (!auth.current()) { if (!authScreen) name = auth.hasAccounts() ? 'login' : 'signup'; }
-  else if (authScreen || !store.get().onboarded) name = store.get().onboarded ? 'home' : 'setup';
+  else if (pendingCode) name = 'recovery';
+  else if (authScreen || name === 'recovery' || !store.get().onboarded) name = store.get().onboarded ? (authScreen || name === 'recovery' ? 'home' : name) : 'setup';
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
   $$('.side-nav a, .terms-link, .bottom-tabs a').forEach((a) => {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   document.body.classList.toggle('is-setup', name === 'setup');
-  document.body.classList.toggle('is-auth', name === 'signup' || name === 'login');
+  document.body.classList.toggle('is-auth', ['signup', 'login', 'forgot', 'recovery'].includes(name));
+  if (name === 'recovery') renderRecovery();
+  if (name === 'help') renderHelp();
   closeDrawer();
   if (name !== 'scan' && scanner.isRunning()) stopScan();
   if (name === 'home') dashboard.render();
@@ -95,8 +100,9 @@ $('#signup-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    await auth.signUp({ name: f.name.value, email: f.email.value, password: f.password.value });
-    restart('setup');
+    const code = await auth.signUp({ name: f.name.value, email: f.email.value, password: f.password.value });
+    sessionStorage.setItem('sakai.pendingCode', code);
+    restart('recovery');
   } catch (err) { authError('#signup-error', err.message); }
 });
 $('#login-form').addEventListener('submit', async (e) => {
@@ -126,6 +132,103 @@ $$('.mic-fill').forEach((b) => b.addEventListener('click', async () => {
     if (alts.length) { document.getElementById(b.dataset.for).value = alts[0]; fb.say(`Narinig ko: ${alts[0]}`, { force: true }); }
   } catch { fb.say('Hindi gumana ang voice input dito. I-type na lang.', { force: true }); } finally { b.classList.remove('listening'); }
 }));
+
+// ---------------- recovery code, forgot password ----------------
+function renderRecovery() {
+  const code = sessionStorage.getItem('sakai.pendingCode') || '';
+  $('#recovery-code').textContent = code;
+}
+function spellCode(code) { return code.split('').map((c) => (c === '-' ? '.' : c)).join(', '); }
+$('#code-read').addEventListener('click', () => {
+  fb.unlockAudio();
+  const code = sessionStorage.getItem('sakai.pendingCode') || '';
+  fb.say(`Ang recovery code mo ay: ${spellCode(code)}. Uulitin ko: ${spellCode(code)}.`, { priority: true, force: true, dedupeMs: 0 });
+});
+$('#code-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(sessionStorage.getItem('sakai.pendingCode') || ''); fb.say('Nakopya ang code.', { force: true }); }
+  catch { fb.say('Hindi makopya dito. Isulat na lang ang code.', { force: true }); }
+});
+$('#code-family').addEventListener('click', async () => {
+  const text = `SakAi recovery code ni ${auth.currentName()}: ${sessionStorage.getItem('sakai.pendingCode')}. Pakitago po.`;
+  if (navigator.share) { try { await navigator.share({ text }); } catch { /* cancelled */ } }
+  else window.location.href = `sms:?body=${encodeURIComponent(text)}`;
+});
+$('#code-done').addEventListener('click', () => { sessionStorage.removeItem('sakai.pendingCode'); go(store.get().onboarded ? 'home' : 'setup'); });
+
+$('#forgot-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const code = await auth.recover({ email: f.email.value, code: f.code.value, password: f.password.value });
+    sessionStorage.setItem('sakai.pendingCode', code);
+    restart('recovery');
+  } catch (err) { authError('#forgot-error', err.message); }
+});
+
+// ---------------- help & support ----------------
+function renderHelp() {
+  const guest = auth.isGuest();
+  $('#acct-who').textContent = guest
+    ? 'Gumagamit ka nang walang account. Puwede mo pa ring i-export at i-import ang mga ruta mo.'
+    : `Naka-log in bilang ${auth.currentName()} (${auth.currentEmail()}).`;
+  $$('.acct-only').forEach((el) => { el.hidden = guest; });
+  $('#ct-to').textContent = `Papunta sa: ${SUPPORT_EMAIL}${SUPPORT_SMS ? ` o ${SUPPORT_SMS}` : ''}`;
+  $('#ct-sms').hidden = !SUPPORT_SMS;
+}
+$('#change-pw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await auth.changePassword($('#cp-old').value, $('#cp-new').value);
+    e.target.reset(); $('#cp-error').textContent = '';
+    fb.say('Napalitan na ang password.', { priority: true, force: true });
+    fb.showCard({ title: 'Tapos na', detail: 'Napalitan na ang password.', kind: 'info', ms: 3000, force: true });
+  } catch (err) { authError('#cp-error', err.message); }
+});
+$('#new-code-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const code = await auth.newCode($('#nc-pw').value);
+    e.target.reset(); sessionStorage.setItem('sakai.pendingCode', code); go('recovery');
+  } catch (err) { authError('#nc-error', err.message); }
+});
+$('#export-btn').addEventListener('click', () => {
+  const data = auth.exportAccount();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sakai-account-${(data.email || 'guest').replace(/[^a-z0-9]+/gi, '-')}-${new Date().toLocaleDateString('en-CA')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  fb.say('Na-save ang file. Ilipat ito sa bagong telepono.', { priority: true, force: true });
+});
+$$('.import-file').forEach((input) => input.addEventListener('change', async () => {
+  const file = input.files[0]; if (!file) return;
+  try {
+    const who = auth.importAccount(JSON.parse(await file.text()));
+    fb.say(who === 'guest' ? 'Nailipat ang mga ruta.' : 'Nailipat ang account. Mag-log in gamit ang dati mong password.', { force: true });
+    if (who !== 'guest') auth.logOut();
+    restart(who === 'guest' ? 'home' : 'login');
+  } catch (err) { fb.say(err.message || 'Hindi mabasa ang file.', { priority: true, force: true }); }
+  input.value = '';
+}));
+$('#delete-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await auth.deleteAccount($('#del-pw').value); restart(auth.hasAccounts() ? 'login' : 'signup'); }
+  catch (err) { authError('#del-error', err.message); }
+});
+function supportBody() {
+  const s = store.get();
+  return `${$('#ct-msg').value.trim() || '(isulat dito ang problema)'}\n\n---\nPara sa SakAi team (walang password dito):\nApp: SakAi ${APP_VERSION}\nAccount: ${auth.currentEmail() || 'walang account'}\nMga ruta: ${s.trips.length}\nDevice: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height}\nPetsa: ${new Date().toLocaleString('en-PH')}`;
+}
+$('#contact-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const subject = `[SakAi] ${$('#ct-topic').value}`;
+  window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(supportBody())}`;
+});
+$('#ct-sms').addEventListener('click', () => {
+  const sep = /iPhone|iPad/.test(navigator.userAgent) ? '&' : '?';
+  window.location.href = `sms:${SUPPORT_SMS}${sep}body=${encodeURIComponent(`[SakAi] ${$('#ct-topic').value}: ${$('#ct-msg').value.trim()} (app ${APP_VERSION})`)}`;
+});
 
 // ---------------- setup (needs) ----------------
 function renderSetup() {
@@ -167,7 +270,7 @@ scanner.init({
       lastMatch = ev;
       const b = $('#board-btn');
       b.hidden = false;
-      b.querySelector('span').textContent = `Nakasakay na ako sa ${titleCase(ev.trip.route)}`;
+      b.querySelector('span').textContent = `Sumakay na sa ${titleCase(ev.trip.route)}`;
       activity.log(ev.sure ? 'seen' : 'maybe', `${ev.sure ? 'Nakita' : 'Hindi sigurado'}: ${titleCase(ev.trip.route)}`,
         ev.sure ? `${VEHICLE[ev.trip.vehicle]} papuntang ${titleCase(ev.trip.dropOff || ev.trip.route)}` : 'Nagtanong sa pinto');
       scanStatus(`${ev.sure ? '' : 'Hindi sigurado: '}${titleCase(ev.trip.route)} (${VEHICLE[ev.trip.vehicle]})`);
@@ -179,7 +282,7 @@ scanner.init({
 function setScanButton(on) {
   const b = $('#scan-toggle');
   b.setAttribute('aria-pressed', String(on));
-  b.querySelector('span').textContent = on ? 'Naghahanap… pindutin para itigil' : 'Simulan gamit ang camera';
+  b.querySelector('span').textContent = on ? 'Naghahanap… Itigil' : 'Simulan gamit ang camera';
 }
 
 async function startScan(src) {

@@ -40,13 +40,13 @@ function onPosition(pos, target) {
   if (stage < 1 && m <= warnAt && m > 220) {
     stage = 1;
     fb.vibrate(fb.PATTERNS.dropOffSoon); fb.playSound('warn', 0, { force: true });
-    fb.say(`Malapit na, ${drop}. Maghanda nang bumaba.`, { priority: true, force: true });
-    fb.showCard({ title: `Malapit na: ${drop}`, detail: 'Maghanda nang bumaba.', markIndex: trip.mark, kind: 'warn', ms: 8000 });
+    fb.say(`Malapit na, ${drop}. Maghanda nang bumaba sa susunod na isa o dalawang hintuan.`, { priority: true, force: true });
+    fb.showCard({ title: `Malapit na: ${drop}`, detail: 'Maghanda nang bumaba. Isa o dalawang hintuan pa.', markIndex: trip.mark, kind: 'warn', ms: 8000 });
   } else if (stage < 2 && m <= 220 && m > 50) {
     stage = 2;
     fb.vibrate(fb.PATTERNS.dropOffNow); fb.playSound('warn', 0, { force: true });
-    fb.say(`Bababa na sa ${drop}. Sabihin: Para po. O i-double tap ang screen.`, { priority: true, force: true });
-    fb.showCard({ title: 'PARA PO na', detail: `Bababa sa ${drop}. I-double tap para sa malakas na PARA PO.`, markIndex: trip.mark, kind: 'warn', ms: 10000 });
+    fb.say(`Magpara na ngayon! Bababa ka na sa ${drop}. Sabihin: Para po. O i-double tap ang screen.`, { priority: true, force: true });
+    fb.showCard({ title: 'Magpara NGAYON', detail: `Bababa ka na sa ${drop}. I-double tap para sa malakas na PARA PO.`, markIndex: trip.mark, kind: 'warn', ms: 10000 });
   } else if (stage < 3 && m <= 50) {
     stage = 3;
     fb.vibrate(fb.PATTERNS.dropOffNow);

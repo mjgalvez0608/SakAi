@@ -146,7 +146,7 @@ function starPoints(c, ro, ri) {
 
 let cardTimer = null;
 /** Show a full-screen card. kind: match | maybe | warn | info */
-export function showCard({ title, detail = '', markIndex = null, kind = 'match', ms = 6000, force = false }) {
+export function showCard({ title, detail = '', quote = '', markIndex = null, kind = 'match', ms = 6000, force = false }) {
   if (!force && !store.get().outputs.cards) return;
   const card = document.getElementById('alert-card');
   const mark = markIndex != null ? ROUTE_MARKS[markIndex] : null;
@@ -156,6 +156,7 @@ export function showCard({ title, detail = '', markIndex = null, kind = 'match',
     <div class="alert-shape">${mark ? shapeSVG(mark.shape, mark.color, 140) : ''}</div>
     <div class="alert-title">${escapeHTML(title)}</div>
     <div class="alert-detail">${escapeHTML(detail)}</div>
+    ${quote ? `<span class="q">${escapeHTML(quote)}</span>` : ''}
     <div class="alert-hint">Pindutin para isara · Tap to close</div>`;
   card.hidden = false;
   clearTimeout(cardTimer);
@@ -178,9 +179,9 @@ function log(text) {
 }
 
 /** One call for a route event: speech + vibration + sound + card, whichever are on. */
-export function routeAlert({ trip, index, text, cardTitle, cardDetail, kind = 'match', pattern }) {
+export function routeAlert({ trip, index, text, cardTitle, cardDetail, cardQuote = '', kind = 'match', pattern }) {
   say(text, { priority: kind !== 'maybe' });
   vibrate(pattern || (kind === 'maybe' ? PATTERNS.uncertain : PATTERNS.routes[trip.mark % PATTERNS.routes.length]));
   playSound(kind === 'maybe' ? 'uncertain' : 'route', trip.mark);
-  showCard({ title: cardTitle, detail: cardDetail, markIndex: trip.mark, kind });
+  showCard({ title: cardTitle, detail: cardDetail, quote: cardQuote, markIndex: trip.mark, kind });
 }

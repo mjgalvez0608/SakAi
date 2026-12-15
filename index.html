@@ -6,7 +6,16 @@
   <title>SakAi: Accessible On-Device AI Travel Companion</title>
   <meta name="claude:search" content="SakAi is a mobile web app that helps commuters find the right jeepney or tricycle by reading route signs with on-device AI and speaking alerts. A person saves trips, scans the road or runs a demo with sample sign photos, and gets drop-off warnings. Dashboard with a map, a where-are-you-headed search, saved routes and past activity.">
   <meta name="description" content="SakAi helps blind, low-vision and other commuters find the right jeepney or tricycle and get off at the right stop. All AI runs on the phone. Free, no account.">
-  <meta name="theme-color" content="#0047AB">
+  <meta name="theme-color" content="#F2F5FA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0A1120" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SakAi: Accessible On-Device AI Travel Companion">
+  <meta property="og:description" content="Finds your jeepney or tricycle, reads its route sign on your phone, and warns you before your stop. Free, private, made for blind, low-vision and senior commuters.">
+  <meta property="og:image" content="icons/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="icons/preview.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -34,6 +43,7 @@
         <a href="#trips" data-tab="trips"><i data-icon="route"></i><span>Mga ruta</span></a>
         <a href="#activity" data-tab="activity"><i data-icon="history"></i><span>Activity</span></a>
         <a href="#settings" data-tab="settings"><i data-icon="settings"></i><span>Settings</span></a>
+        <a href="#help" data-tab="help"><i data-icon="circle-help"></i><span>Help &amp; Support</span></a>
       </nav>
       <button class="lost-btn" id="btn-lost"><i data-icon="triangle-alert"></i><span>Naliligaw ako</span></button>
       <div class="side-foot">
@@ -89,10 +99,53 @@
               <div class="pw-row"><input id="li-password" name="password" type="password" autocomplete="current-password" required>
                 <button type="button" class="pw-eye" data-for="li-password" aria-label="Ipakita ang password" aria-pressed="false"><i data-icon="eye"></i></button></div>
               <p class="form-error" id="login-error" role="alert"></p>
+              <a class="text-link forgot-link" href="#forgot">Nakalimutan ang password?</a>
               <button type="submit" class="btn btn-primary btn-lg">Log in</button>
             </form>
             <p class="auth-switch">Wala pang account? <a href="#signup">Sign up</a></p>
+            <label class="btn btn-outline file-btn"><i data-icon="upload"></i><span>Ilipat mula sa dating telepono</span>
+              <input type="file" class="import-file" accept="application/json,.json">
+            </label>
             <button type="button" class="btn btn-quiet guest-btn">Gamitin nang walang account</button>
+          </div>
+        </section>
+
+        <!-- ================= RECOVERY CODE (shown once after sign up or reset) ================= -->
+        <section id="screen-recovery" class="screen auth" hidden aria-labelledby="h-recovery">
+          <div class="auth-card">
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="key-round" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <h1 id="h-recovery" tabindex="-1">I-save ang recovery code mo</h1>
+            <p>Ito lang ang paraan para mabuksan ulit ang account kapag nakalimutan mo ang password. Hindi ito makikita ng SakAi team.</p>
+            <p class="code-box mono" id="recovery-code" aria-live="polite"></p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-outline" id="code-read"><i data-icon="volume-2"></i><span>Basahin nang malakas</span></button>
+              <button type="button" class="btn btn-outline" id="code-copy"><i data-icon="copy"></i><span>Kopyahin</span></button>
+            </div>
+            <button type="button" class="btn btn-outline" id="code-family"><i data-icon="message-square"></i><span>Ipadala sa pamilya</span></button>
+            <p class="hint">Isulat ito sa papel o ipatago sa pinagkakatiwalaang kapamilya.</p>
+            <button type="button" class="btn btn-primary btn-lg" id="code-done">Naitago ko na</button>
+          </div>
+        </section>
+
+        <!-- ================= FORGOT PASSWORD ================= -->
+        <section id="screen-forgot" class="screen auth" hidden aria-labelledby="h-forgot">
+          <div class="auth-card">
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="key-round" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <h1 id="h-forgot" tabindex="-1">Nakalimutan ang password</h1>
+            <p class="hint">Gamitin ang recovery code na nakuha mo noong nag-sign up ka.</p>
+            <form id="forgot-form" class="auth-form" novalidate>
+              <label class="field" for="fg-email">Email</label>
+              <input id="fg-email" name="email" type="email" inputmode="email" autocomplete="username" required>
+              <label class="field" for="fg-code">Recovery code</label>
+              <input id="fg-code" name="code" class="mono" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required>
+              <label class="field" for="fg-password">Bagong password</label>
+              <div class="pw-row"><input id="fg-password" name="password" type="password" autocomplete="new-password" required minlength="6">
+                <button type="button" class="pw-eye" data-for="fg-password" aria-label="Ipakita ang password" aria-pressed="false"><i data-icon="eye"></i></button></div>
+              <p class="form-error" id="forgot-error" role="alert"></p>
+              <button type="submit" class="btn btn-primary btn-lg">Palitan ang password</button>
+            </form>
+            <p class="auth-switch"><a href="#login">Bumalik sa Log in</a></p>
+            <p class="hint">Nawala rin ang recovery code? Hindi namin mabubuksan ang account dahil nasa telepono mo lang ito. Gumawa ng bagong account, o ilipat ang account mula sa na-export mong file.</p>
           </div>
         </section>
 
@@ -314,6 +367,90 @@
             <button id="reset-all" class="btn btn-danger-outline"><i data-icon="trash-2"></i><span>Burahin lahat ng data</span></button>
           </section>
           <details class="panel"><summary>Nasabi kamakailan</summary><ol id="said-log" class="mono said-log"></ol></details>
+        </section>
+
+        <!-- ================= HELP & SUPPORT ================= -->
+        <section id="screen-help" class="screen narrow" hidden aria-labelledby="h-help">
+          <h1 id="h-help" tabindex="-1">Help &amp; Support</h1>
+          <p class="lead">Nasa telepono mo lang ang account mo, kaya ikaw ang may hawak nito. Narito ang lahat ng kailangan mo.</p>
+
+          <section class="panel" aria-labelledby="h-acct">
+            <h2 id="h-acct">Account mo</h2>
+            <p class="hint" id="acct-who"></p>
+            <div class="acct-only">
+              <details class="sub">
+                <summary><i data-icon="key-round"></i><span>Palitan ang password</span></summary>
+                <form id="change-pw-form" class="sub-form" novalidate>
+                  <label class="field" for="cp-old">Kasalukuyang password</label>
+                  <input id="cp-old" type="password" autocomplete="current-password" required>
+                  <label class="field" for="cp-new">Bagong password</label>
+                  <input id="cp-new" type="password" autocomplete="new-password" required minlength="6">
+                  <p class="form-error" id="cp-error" role="alert"></p>
+                  <button type="submit" class="btn btn-primary">I-save ang bagong password</button>
+                </form>
+              </details>
+              <details class="sub">
+                <summary><i data-icon="shield-check"></i><span>Kumuha ng bagong recovery code</span></summary>
+                <form id="new-code-form" class="sub-form" novalidate>
+                  <label class="field" for="nc-pw">Password</label>
+                  <input id="nc-pw" type="password" autocomplete="current-password" required>
+                  <p class="form-error" id="nc-error" role="alert"></p>
+                  <button type="submit" class="btn btn-primary">Gumawa ng bagong code</button>
+                </form>
+              </details>
+            </div>
+            <button type="button" class="btn btn-outline" id="export-btn"><i data-icon="download"></i><span>I-export ang account</span></button>
+            <label class="btn btn-outline file-btn"><i data-icon="upload"></i><span>I-import mula sa file</span>
+              <input type="file" class="import-file" accept="application/json,.json">
+            </label>
+            <details class="sub danger-zone">
+              <summary><i data-icon="trash-2"></i><span>Burahin ang account</span></summary>
+              <form id="delete-form" class="sub-form" novalidate>
+                <p><b>Hindi na ito maibabalik.</b> Mabubura ang account, mga ruta at activity sa teleponong ito.</p>
+                <label class="field acct-only" for="del-pw">I-type ang password para kumpirmahin</label>
+                <input id="del-pw" class="acct-only" type="password" autocomplete="current-password">
+                <p class="form-error" id="del-error" role="alert"></p>
+                <button type="submit" class="btn btn-danger">Burahin nang tuluyan</button>
+              </form>
+            </details>
+          </section>
+
+          <section class="panel" aria-labelledby="h-faq">
+            <h2 id="h-faq">Mga madalas itanong</h2>
+            <details class="sub"><summary><span>Nakalimutan ko ang password ko.</span></summary>
+              <p>Sa Log in, pindutin ang <b>Nakalimutan ang password?</b> at ilagay ang recovery code mo. Bibigyan ka rin ng bagong code.</p></details>
+            <details class="sub"><summary><span>Nawala ko ang recovery code.</span></summary>
+              <p>Kung naka-log in ka pa, kumuha ng bagong code dito sa Account mo. Kung hindi na, hindi namin ito mabubuksan dahil walang kopya sa server. Gumawa ng bagong account.</p></details>
+            <details class="sub"><summary><span>Bagong telepono ako. Paano ililipat ang account?</span></summary>
+              <p>Sa lumang telepono, pindutin ang <b>I-export</b>. Ipadala ang file sa sarili mo. Sa bagong telepono, buksan ang SakAi at pindutin ang <b>Ilipat mula sa dating telepono</b>.</p></details>
+            <details class="sub"><summary><span>Nakikita ba ninyo ang mga biyahe ko?</span></summary>
+              <p>Hindi. Lahat ay nasa telepono mo lang. Walang video, larawan o lokasyon na ipinapadala sa amin.</p></details>
+            <details class="sub"><summary><span>Hindi nagsasalita ang app.</span></summary>
+              <p>Lakasan ang volume at tingnan kung naka-on ang <b>Boses</b> sa Settings. Kung gumagamit ka ng TalkBack o VoiceOver, i-on ang opsyon para dito sa Settings.</p></details>
+          </section>
+
+          <section class="panel" aria-labelledby="h-contact">
+            <h2 id="h-contact">Makipag-ugnayan sa amin</h2>
+            <p class="hint">Magbubukas ang email o SMS app mo na may nakasulat na mensahe. Hindi kasama ang password mo.</p>
+            <form id="contact-form" class="sub-form" novalidate>
+              <label class="field" for="ct-topic">Tungkol saan?</label>
+              <select id="ct-topic">
+                <option>Account o password</option>
+                <option>Hindi mabasa ang karatula</option>
+                <option>GPS o babala sa babaan</option>
+                <option>Boses, tunog o vibrate</option>
+                <option>Iba pa</option>
+              </select>
+              <label class="field" for="ct-msg">Ano ang nangyari?</label>
+              <div class="with-mic"><textarea id="ct-msg" rows="4"></textarea>
+                <button type="button" class="round-btn mic-fill" data-for="ct-msg" aria-label="Sabihin ang problema"><i data-icon="mic"></i></button></div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary"><i data-icon="mail"></i><span>Ipadala sa email</span></button>
+                <button type="button" class="btn btn-outline" id="ct-sms"><i data-icon="message-square"></i><span>Ipadala sa SMS</span></button>
+              </div>
+              <p class="hint" id="ct-to"></p>
+            </form>
+          </section>
         </section>
 
         <!-- ================= TERMS ================= -->

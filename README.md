@@ -33,6 +33,27 @@ Live app: see the Vercel link in the repository's About section.
 | Demo mode: sample sign photos played as an approaching, stopping, leaving vehicle; or upload your own photo/video | `js/sources.js`, `demo/` |
 | Installable PWA that works offline after the first scan | `manifest.webmanifest`, `sw.js` |
 
+## Accounts and support (no server)
+
+SakAi has no backend, so accounts live only on the commuter's phone. The team cannot see
+anyone's account, password, trips or location. That is the privacy promise, and it means
+support is built into the app (**Menu > Help & Support**):
+
+| Issue | What the commuter does |
+| --- | --- |
+| Forgot password | At sign-up SakAi shows and reads aloud a 12-character **recovery code** (no look-alike letters). On Log in, "Nakalimutan ang password?" takes the email, the code and a new password, then gives a fresh code. |
+| Lost the code | While still logged in: Help & Support > "Kumuha ng bagong recovery code". |
+| Change password | Help & Support > "Palitan ang password". |
+| New phone | "I-export ang account" saves one JSON file (hashes only, never the password). On the new phone: "Ilipat mula sa dating telepono" on the Log in screen. |
+| Delete everything | Help & Support > "Burahin ang account" (asks for the password). |
+| Anything else | The contact form opens the phone's email (or SMS) app with a pre-filled report: topic, message, app version, device and screen size. It never includes the password. |
+
+Passwords and recovery codes are stored only as salted PBKDF2-SHA-256 hashes (150,000 rounds)
+using the browser's Web Crypto API. The support email and SMS number are set in one place,
+`js/config.js` (`SUPPORT_EMAIL`, `SUPPORT_SMS`); replace the placeholder before going live.
+If a commuter loses both the password and the recovery code and has no export, the account
+cannot be opened by anyone, including the team; they create a new account.
+
 ## Run it locally
 
 No build step. Any static file server works.
@@ -77,7 +98,8 @@ It is a static site with no build step.
 index.html            screens and accessible markup
 css/styles.css        high-contrast styles that follow phone settings
 js/app.js             navigation and wiring
-js/auth.js            on-device sign up / log in
+js/auth.js            on-device accounts: sign up, log in, recovery code, export/import, delete
+js/config.js          app version and support contacts
 js/dashboard.js       map, search, routes, past activity
 js/activity.js        activity history
 js/icons.js           Lucide icons, inlined
