@@ -92,6 +92,15 @@ export default {
   "Wala pang email ng emergency contact. Ilagay ito para ma-abisuhan ang pamilya mo, o pindutin ulit ang Simulan para mamaya na lang.": "No emergency contact email yet. Add one so your family gets alerts, or tap Start again to do it later.",
   'Handa na. Sabihin o i-type kung saan ka papunta.': "Ready. Say or type where you're going.",
 
+  'Hakbang {0} ng {1}': 'Step {0} of {1}',
+  'Bumalik': 'Back',
+  'Susunod': 'Next',
+  'Pumili ng isa.': 'Please choose one.',
+  'Puwedeng piliin ang lahat ng tugma, o wala.': 'Pick all that fit, or none.',
+  'Sino ang emergency contact mo?': 'Who is your emergency contact?',
+  'Paano ang paningin mo? Bulag, malabo ang paningin, o nakakakita?': 'How is your eyesight? Blind, low vision, or can see?',
+  'May iba ka pang pangangailangan? Paggalaw o memorya. Puwedeng wala.': 'Any other needs? Mobility or memory. It is fine to pick none.',
+  'Sino ang emergency contact mo? Ilagay ang pangalan, email at numero nila.': 'Who is your emergency contact? Enter their name, email and number.',
   // ---- dashboard ----
   'Magandang araw': 'Good day',
   'Magandang umaga': 'Good morning',

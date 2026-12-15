@@ -415,3 +415,36 @@ textarea { width: 100%; padding: var(--s3) var(--s4); font: 400 1.05rem/1.5 var(
 
 .contact-set .field { margin-top: var(--s2); }
 .contact-set .hint { margin: 0 0 var(--s1); }
+
+/* dark mode switch lives in the side menu, beside the name */
+.profile .theme-btn { flex: none; width: 2.75rem; height: 2.75rem; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.28); box-shadow: none; }
+.profile .theme-btn:hover { background: rgba(255,255,255,.2); }
+.profile .theme-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.profile > div:nth-child(2) { min-width: 0; }
+.profile-name { overflow-wrap: anywhere; line-height: 1.25; }
+.profile .drawer-close { flex: none; width: 2.75rem; height: 2.75rem; margin-left: 0; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.28); box-shadow: none; }
+@media (max-width: 999px) { .profile { gap: var(--s2); } .profile .avatar { width: 3rem; height: 3rem; flex: none; } }
+
+/* ---------- setup wizard ---------- */
+.wiz-head { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+.wiz-count { margin: 0; font-weight: 700; color: var(--primary-text); font-variant-numeric: tabular-nums; }
+.wiz-bar { height: 8px; border-radius: 99px; background: var(--hair); overflow: hidden; }
+.wiz-bar span { display: block; height: 100%; width: 25%; border-radius: inherit; background: var(--primary); transition: width .25s ease; }
+.wiz-step:not([hidden]) { animation: fade-in .2s ease-out both; }
+.wiz-step .choices legend { font-size: 1.6rem; line-height: 1.2; margin-bottom: var(--s3); }
+.field-lg { font-size: 1.25rem; }
+.wiz-nav { display: flex; gap: var(--s3); margin-top: var(--s5); }
+.wiz-nav .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .wiz-bar span { transition: none; } }
+
+/* side menu header on phones: buttons on top, name gets the full width */
+@media (max-width: 999px) {
+  .profile { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; row-gap: var(--s3); }
+  .profile .theme-btn { grid-row: 1; grid-column: 3; }
+  .profile .drawer-close { grid-row: 1; grid-column: 4; }
+  .profile .avatar { grid-row: 2; grid-column: 1; }
+  .profile > div:nth-child(2) { grid-row: 2; grid-column: 2 / 5; }
+  .profile-name { overflow-wrap: normal; }
+}
+.wiz-step[data-step="1"] h1 { margin-top: var(--s4); }
+.wiz-step[data-step="1"] .lead { margin-bottom: var(--s5); }

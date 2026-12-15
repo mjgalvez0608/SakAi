@@ -38,6 +38,7 @@
           <div class="profile-name" id="profile-name">Kaibigan</div>
           <div class="profile-needs" id="profile-needs"></div>
         </div>
+        <button id="btn-theme" class="icon-btn theme-btn" aria-label="Palitan ang dark o light mode"><span class="ico-moon"><i data-icon="moon"></i></span><span class="ico-sun"><i data-icon="sun"></i></span></button>
         <button class="icon-btn drawer-close" id="drawer-close" aria-label="Isara ang menu"><i data-icon="x"></i></button>
       </div>
       <nav class="side-nav" aria-label="Mga screen">
@@ -61,7 +62,6 @@
         <button class="icon-btn menu-btn" id="menu-btn" aria-label="Buksan ang menu" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
         <div class="brand" aria-label="SakAi"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span><b>Sak<span>Ai</span></b></div>
         <div class="topbar-actions">
-          <button id="btn-theme" class="icon-btn theme-btn" aria-label="Palitan ang dark o light mode"><span class="ico-moon"><i data-icon="moon"></i></span><span class="ico-sun"><i data-icon="sun"></i></span></button>
           <button id="btn-voice" class="icon-btn" aria-label="Utos sa boses. Sabihin: hanap, sakay, para, tulong o biyahe"><i data-icon="mic"></i></button>
         </div>
       </header>
@@ -155,29 +155,42 @@
 
         <!-- ================= SETUP ================= -->
         <section id="screen-setup" class="screen narrow" hidden aria-labelledby="h-setup">
-          <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span>
-          <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
-          <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account at libre.</p>
+          <div class="wiz-head">
+            <p id="wiz-count" class="wiz-count">Hakbang 1 ng 4</p>
+            <div class="wiz-bar" aria-hidden="true"><span id="wiz-bar"></span></div>
+          </div>
 
-          <label class="field">Ano ang pangalan mo?
-            <input id="setup-name" autocomplete="given-name" placeholder="hal. Lola Nena">
-          </label>
+          <div class="wiz-step" data-step="1">
+            <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 32 C17 17 47 17 58 32 C47 47 17 47 6 32 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24.5 22 A11.5 11.5 0 0 0 24.5 42 M39.5 22 A11.5 11.5 0 0 1 39.5 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><g stroke="#D4F53C" stroke-width="4" stroke-linecap="round"><path d="M32 24.5 V39.5"/><path d="M25.5 28.25 L38.5 35.75"/><path d="M25.5 35.75 L38.5 28.25"/></g></svg></span>
+            <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
+            <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account at libre.</p>
+            <label class="field field-lg">Ano ang pangalan mo?
+              <input id="setup-name" autocomplete="given-name" placeholder="hal. Lola Nena" enterkeyhint="next">
+            </label>
+          </div>
 
-          <fieldset class="choices">
+          <div class="wiz-step" data-step="2" hidden>
+            <fieldset class="choices">
             <legend>Paano ang paningin mo?</legend>
             <label class="choice"><input type="radio" name="seeing" value="blind"><span class="choice-text"><b>Bulag</b><small>Hindi nakakakita</small></span></label>
             <label class="choice"><input type="radio" name="seeing" value="low"><span class="choice-text"><b>Malabo ang paningin</b><small>Low o residual vision</small></span></label>
             <label class="choice"><input type="radio" name="seeing" value="none"><span class="choice-text"><b>Nakakakita</b><small>Ibang pangangailangan</small></span></label>
           </fieldset>
+            <p id="wiz-pick" class="form-error" role="alert" hidden></p>
+          </div>
 
-          <fieldset class="choices">
+          <div class="wiz-step" data-step="3" hidden>
+            <fieldset class="choices">
             <legend>Iba pang pangangailangan</legend>
+            <p class="hint">Puwedeng piliin ang lahat ng tugma, o wala.</p>
             <label class="choice"><input type="checkbox" name="moving"><span class="choice-text"><b>Paggalaw</b><small>Mabagal o hirap sumakay</small></span></label>
             <label class="choice"><input type="checkbox" name="memory"><span class="choice-text"><b>Memorya</b><small>Kailangan ng gabay sa daan</small></span></label>
           </fieldset>
+          </div>
 
-          <fieldset class="choices contact-set">
-            <legend>Emergency contact</legend>
+          <div class="wiz-step" data-step="4" hidden>
+            <fieldset class="choices contact-set">
+            <legend>Sino ang emergency contact mo?</legend>
             <p class="hint" id="setup-ec-help">Awtomatiko naming i-email ang contact mo kung nasaan ka, anong sasakyan ang sinakyan mo, at saan ka papunta.</p>
             <label class="field">Pangalan ng contact
               <input id="setup-ec-name" autocomplete="off" placeholder="hal. Ana (anak)">
@@ -190,8 +203,13 @@
             </label>
             <p id="setup-ec-error" class="form-error" role="alert" hidden></p>
           </fieldset>
+          </div>
 
-          <button id="setup-done" class="btn btn-primary btn-lg">Simulan</button>
+          <div class="wiz-nav">
+            <button id="wiz-back" class="btn btn-outline btn-lg" hidden><i data-icon="arrow-left"></i><span>Bumalik</span></button>
+            <button id="wiz-next" class="btn btn-primary btn-lg"><span>Susunod</span><i data-icon="arrow-right"></i></button>
+            <button id="setup-done" class="btn btn-primary btn-lg" hidden>Simulan</button>
+          </div>
           <p class="hint">Puwedeng palitan ito anumang oras sa Settings.</p>
         </section>
 

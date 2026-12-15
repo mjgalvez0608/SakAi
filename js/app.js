@@ -234,6 +234,38 @@ $('#ct-sms').addEventListener('click', () => {
 });
 
 // ---------------- setup (needs) ----------------
+// Setup is a step-by-step wizard: one question per screen, read aloud.
+const WIZ_STEPS = 4;
+const WIZ_Q = ['Ano ang pangalan mo?', 'Paano ang paningin mo? Bulag, malabo ang paningin, o nakakakita?',
+  'May iba ka pang pangangailangan? Paggalaw o memorya. Puwedeng wala.',
+  'Sino ang emergency contact mo? Ilagay ang pangalan, email at numero nila.'];
+let wizStep = 1;
+function showStep(n, speak = true) {
+  wizStep = Math.max(1, Math.min(WIZ_STEPS, n));
+  $$('#screen-setup .wiz-step').forEach((s) => { s.hidden = +s.dataset.step !== wizStep; });
+  $('#wiz-count').textContent = tr('Hakbang {0} ng {1}', wizStep, WIZ_STEPS);
+  $('#wiz-bar').style.width = `${(wizStep / WIZ_STEPS) * 100}%`;
+  $('#wiz-back').hidden = wizStep === 1;
+  $('#wiz-next').hidden = wizStep === WIZ_STEPS;
+  $('#setup-done').hidden = wizStep !== WIZ_STEPS;
+  const step = $(`#screen-setup .wiz-step[data-step="${wizStep}"]`);
+  const first = step.querySelector('input:checked') || step.querySelector('input');
+  if (first) first.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+  if (speak) fb.say(`${tr('Hakbang {0} ng {1}', wizStep, WIZ_STEPS)}. ${tr(WIZ_Q[wizStep - 1])}`, { priority: true });
+}
+$('#wiz-next').addEventListener('click', () => {
+  fb.unlockAudio();
+  if (wizStep === 2 && !$('input[name=seeing]:checked')) {
+    const e = $('#wiz-pick'); e.textContent = tr('Pumili ng isa.'); e.hidden = false; fb.say(e.textContent, { priority: true, force: true }); return;
+  }
+  $('#wiz-pick').hidden = true;
+  showStep(wizStep + 1);
+});
+$('#wiz-back').addEventListener('click', () => showStep(wizStep - 1));
+$('#setup-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#wiz-next').click(); } });
+$$('input[name=seeing]').forEach((r) => r.addEventListener('change', () => { $('#wiz-pick').hidden = true; }));
+
 function renderSetup() {
   const { needs } = store.get();
   $$('input[name=seeing]').forEach((r) => { r.checked = r.value === needs.seeing; });
@@ -243,6 +275,7 @@ function renderSetup() {
   const s = store.get();
   $('#setup-ec-name').value = s.emergencyName; $('#setup-ec-email').value = s.emergencyEmail; $('#setup-ec-phone').value = s.familyNumber;
   $('#setup-ec-error').hidden = true; delete $('#setup-done').dataset.skipOk;
+  showStep(1, false);
 }
 $('#setup-done').addEventListener('click', () => {
   fb.unlockAudio();
