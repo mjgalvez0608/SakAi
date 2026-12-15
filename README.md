@@ -1,0 +1,113 @@
+# SakAi: An Accessible On-Device AI Travel Companion
+
+**Team Key.py · Mindcraft: Human by Design Hackathon 2026**
+
+SakAi is a free web app that helps blind, low-vision and residual-vision commuters, people
+with mobility or memory needs, and seniors ride jeepneys and tricycles on their own. The phone
+camera finds the vehicle, reads its route sign, tells the commuter whether it is approaching,
+stopped nearby or leaving, and warns them before their drop-off. All AI runs on the phone:
+no video leaves the device, no account, no API keys, no cost.
+
+Live app: see the Vercel link in the repository's About section.
+
+## Features
+
+| Feature | Where in the code |
+| --- | --- |
+| Vehicle detection (COCO-SSD: bus/truck/car = jeepney candidate, motorcycle = tricycle candidate) | `js/detector.js` |
+| Approaching / stopped nearby / leaving, with direction (left, ahead, right) and rough distance | `js/tracker.js` |
+| Sign reading: finds text bands on the vehicle (route board, via plate, TODA name, body number) and reads them with Tesseract.js | `js/ocr.js` |
+| Fuzzy match to saved routes ("CUBA0" = "CUBAO"), via-street and body-number checks | `js/matcher.js` |
+| Speaks only when 3 of the last 5 readings agree; says "hindi sigurado" and suggests asking at the door otherwise | `js/tracker.js`, `js/scanner.js` |
+| Output modes that combine: speech, a vibration rhythm per route, a sound per route, full-screen cards with colour + shape | `js/feedback.js` |
+| Follows the phone's text size, light/dark, increased contrast and reduced motion; TalkBack/VoiceOver mode sends speech to the screen reader | `css/styles.css`, `js/feedback.js` |
+| Tilt cues so the phone faces the road at any height ("Ibaba nang kaunti", tick when good) | `js/tilt.js` |
+| On board: says the drop-off, suggests sitting near the driver, GPS warning 1-2 stops before (strong vibration + voice), then "Para po" prompt | `js/ride.js` |
+| Backup loud "PARA PO" on a button, a double tap in pocket mode, or a shake | `js/ride.js` |
+| Dark screen while scanning, pocket mode on board, scans pause after 3 minutes, slower scanning below 20% battery, screen wake lock | `js/scanner.js`, `js/power.js` |
+| "Naliligaw ako" sends location to family; one-tap SMS with route and body number | `js/safety.js` |
+| Voice commands (hanap, sakay, para, tulong, biyahe, ulitin) and voice input for routes | `js/voice.js` |
+| Demo mode: sample sign photos played as an approaching, stopping, leaving vehicle; or upload your own photo/video | `js/sources.js`, `demo/` |
+| Installable PWA that works offline after the first scan | `manifest.webmanifest`, `sw.js` |
+
+## Run it locally
+
+No build step. Any static file server works.
+
+```bash
+# from this folder
+npx http-server -p 8080        # or: python3 -m http.server 8080
+```
+
+Open http://localhost:8080. Camera, GPS and motion sensors need HTTPS or `localhost`, so to test
+on a phone use the deployed link (or `npx localtunnel --port 8080`).
+
+## Try the demo (no jeepney needed)
+
+1. On first open, pick the commuter's needs and tap **Tapos, simulan**. Four sample trips are
+   added (Cubao, Quiapo via España, SM North, Bagbag TODA 127).
+2. In **Hanap**, open **Demo mode** and tap a sample:
+   - **CUBAO**: "Cubao, papalapit…", then "Cubao, nakahinto, sa harap, mga 3 metro", then "Cubao, paalis na".
+   - **QUIAPO via Sta. Mesa**: the saved trip needs via España, so SakAi says
+     "Quiapo, hindi sigurado kung via España. Itanong sa pinto: Dadaan po ba sa España?"
+   - **BAGBAG TODA 127**: reads the TODA name and the body number.
+   - **DIVISORIA**: not a saved route, so SakAi stays silent.
+3. In **Sakay**, tick **Demo: gayahin ang GPS** and pick a drop-off to hear the boarding
+   reminder, the early warning, the "Para po" prompt and the arrival.
+
+The sign reading in demo mode is real on-device OCR. Only the vehicle's movement is simulated,
+and its box is drawn dashed and labelled "demo".
+
+## Deploy (Vercel, free Hobby plan)
+
+It is a static site with no build step.
+
+- From GitHub: on https://vercel.com/new import this repository, keep Framework Preset
+  "Other", leave Build Command empty, and press Deploy.
+- From a computer: run `npx vercel --prod` in this folder.
+
+`vercel.json` sets long caching for the AI files and the WebAssembly MIME type.
+
+## Project structure
+
+```
+index.html            screens and accessible markup
+css/styles.css        high-contrast styles that follow phone settings
+js/app.js             navigation and wiring
+js/scanner.js         roadside pipeline: frame > detect > track > OCR > match > agree > alert
+js/detector.js        TensorFlow.js + COCO-SSD
+js/ocr.js             text-band finder + Tesseract.js
+js/tracker.js         motion state, direction, distance, frame agreement
+js/matcher.js         fuzzy matching and place-name autocorrect
+js/feedback.js        speech, vibration, sounds, cards, screen-reader output
+js/phrases.js         everything SakAi says (Filipino), in one place
+js/ride.js            on-board drop-off warnings and PARA PO backup
+js/tilt.js            tilt cues
+js/geo.js             GPS helpers and GPS simulation for demos
+js/safety.js          "Naliligaw ako" and family SMS
+js/voice.js           voice input and commands
+js/power.js           battery saver and wake lock
+js/sources.js         live camera and demo sources
+js/storage.js         settings and trips in localStorage
+sw.js                 offline cache
+vendor/               TensorFlow.js, COCO-SSD model, Tesseract.js (served locally)
+demo/                 sample sign images (made by the team for testing)
+```
+
+## External resources
+
+| Resource | Use | License |
+| --- | --- | --- |
+| TensorFlow.js 4.22 | runs the detection model in the browser | Apache 2.0 |
+| COCO-SSD 2.2.3, lite_mobilenet_v2 weights | pre-trained vehicle detection | Apache 2.0 |
+| Tesseract.js 5.1.1 and tesseract.js-core | on-device sign reading (WebAssembly) | Apache 2.0 |
+| Tesseract English trained data (4.0.0_best_int) | OCR language model | Apache 2.0 |
+| Web Speech API (speechSynthesis, SpeechRecognition) | voice output, voice input | browser built-in |
+| Vibration, Geolocation, Device Orientation/Motion, Media Capture (camera), Screen Wake Lock, Battery Status, Web Share APIs | phone features | browser built-in |
+| Web Audio API | per-route sounds, no audio files | browser built-in |
+| Vercel (free Hobby plan) and GitHub | hosting and source code | free tier |
+| NCDA PWD statistics via Inquirer (June 2025) | problem statement | cited |
+
+Notes: speech recognition is only used for voice input; on Chrome the browser may process that
+audio with its own speech service. Everything else, including all camera frames, stays on the phone.
+No paid services or API keys are used anywhere.
