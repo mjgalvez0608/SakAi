@@ -1,7 +1,7 @@
 // sw.js: makes SakAi work offline after the first open.
 // The app shell is cached on install. Map tiles need internet and are not cached. The AI files (about 30 MB) are cached the first
 // time they are used, so after one scan everything works without internet.
-const VERSION = 'sakai-v5';
+const VERSION = 'sakai-v6';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/storage.js', 'js/feedback.js', 'js/scanner.js', 'js/sources.js', 'js/tracker.js',

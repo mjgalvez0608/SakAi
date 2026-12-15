@@ -28,7 +28,7 @@ function meIcon() {
   const html = `<div class="me-pin"><span class="me-pulse"></span>
     <svg viewBox="0 0 44 56" width="44" height="56" aria-hidden="true">
       <path d="M22 54 C22 54 4 34.5 4 21.5 A18 18 0 0 1 40 21.5 C40 34.5 22 54 22 54 Z" fill="#03195B" stroke="#fff" stroke-width="3"/>
-      <circle cx="22" cy="21.5" r="11.5" fill="#CBE9FD"/>
+      <circle cx="22" cy="21.5" r="11.5" fill="#fff"/>
     </svg><b>${initial}</b><span class="me-tag">${esc(tr('Ikaw'))}</span></div>`;
   return L.divIcon({ className: 'pin me', html, iconSize: [44, 56], iconAnchor: [22, 54] });
 }
@@ -87,8 +87,14 @@ function ensureMap() {
   locate(false);
 }
 
-function markIcon(trip, size = 34) {
-  return L.divIcon({ className: 'pin', html: fb.shapeSVG(ROUTE_MARKS[trip.mark % ROUTE_MARKS.length].shape, ROUTE_MARKS[trip.mark % ROUTE_MARKS.length].color, size), iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+// Drop-off points: a plain map pin (same for every route; the label says which stop it is).
+function markIcon(trip) {
+  const sel = selected && selected.id === trip.id;
+  const w = sel ? 40 : 32, h = Math.round(w * 1.3);
+  const html = `<svg viewBox="0 0 32 42" width="${w}" height="${h}" aria-hidden="true">
+    <path d="M16 41 C16 41 2 25.5 2 15 A14 14 0 0 1 30 15 C30 25.5 16 41 16 41 Z" fill="${sel ? '#0B2CB1' : '#1951FC'}" stroke="#fff" stroke-width="2"/>
+    <circle cx="16" cy="15" r="5.5" fill="#fff"/></svg>`;
+  return L.divIcon({ className: 'pin stop-pin', html, iconSize: [w, h], iconAnchor: [w / 2, h - 1] });
 }
 
 function drawPins() {
@@ -193,6 +199,7 @@ async function listen() {
 export function select(trip) {
   if (!trip) return;
   selected = trip;
+  drawPins();
   $('#search-results').hidden = true;
   $('#search-input').value = titleCase(trip.dropOff || trip.route);
   const dist = me && trip.lat != null ? metersBetween({ lat: me[0], lng: me[1] }, trip) : null;

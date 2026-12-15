@@ -94,6 +94,7 @@ export default {
 
   'Hakbang {0} ng {1}': 'Step {0} of {1}',
   'Bumalik': 'Back',
+  'Utos sa boses': 'Voice command',
   'Dark mode': 'Dark mode',
   'Susunod': 'Next',
   'Pumili ng isa.': 'Please choose one.',
