@@ -1,7 +1,10 @@
 // storage.js: everything SakAi remembers lives in this phone's localStorage.
 // No account, no server, nothing leaves the device.
 
-const KEY = 'sakai.v1';
+import { scope } from './auth.js';
+
+// Each account on this phone has its own data; guests use the plain key.
+const KEY = `sakai.v1${scope()}`;
 
 // Colour + shape pairs so routes can be told apart without relying on colour alone.
 export const ROUTE_MARKS = [
@@ -15,6 +18,7 @@ export const ROUTE_MARKS = [
 
 const DEFAULTS = {
   onboarded: false,
+  name: '',
   needs: { seeing: 'blind', moving: false, memory: false },   // seeing: blind | low | none
   outputs: { speech: true, vibration: true, sound: true, cards: true },
   speechRate: 1,

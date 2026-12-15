@@ -14,6 +14,12 @@ import * as tracker from './tracker.js';
 import { currentPosition } from './geo.js';
 import { suggestPlace } from './matcher.js';
 import { titleCase, VEHICLE } from './phrases.js';
+import * as activity from './activity.js';
+import * as dashboard from './dashboard.js';
+import * as auth from './auth.js';
+import { icon, hydrateIcons } from './icons.js';
+
+hydrateIcons();
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -28,23 +34,98 @@ const SAMPLE_TRIPS = [
 ];
 
 // ---------------- navigation ----------------
-const SCREENS = ['setup', 'scan', 'ride', 'trips', 'settings'];
+const SCREENS = ['signup', 'login', 'setup', 'home', 'scan', 'ride', 'trips', 'activity', 'settings', 'terms'];
 function show(name, { focus = true } = {}) {
-  if (!SCREENS.includes(name)) name = 'scan';
-  if (!store.get().onboarded) name = 'setup';
+  if (!SCREENS.includes(name)) name = 'home';
+  const authScreen = name === 'signup' || name === 'login';
+  if (!auth.current()) { if (!authScreen) name = auth.hasAccounts() ? 'login' : 'signup'; }
+  else if (authScreen || !store.get().onboarded) name = store.get().onboarded ? 'home' : 'setup';
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
-  $$('.tabs a').forEach((a) => {
+  $$('.side-nav a, .terms-link, .bottom-tabs a').forEach((a) => {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  $('.tabs').hidden = name === 'setup';
+  document.body.classList.toggle('is-setup', name === 'setup');
+  document.body.classList.toggle('is-auth', name === 'signup' || name === 'login');
+  closeDrawer();
   if (name !== 'scan' && scanner.isRunning()) stopScan();
+  if (name === 'home') dashboard.render();
   if (name === 'trips') renderTrips();
   if (name === 'ride') renderRide();
   if (name === 'settings') renderSettings();
+  if (name === 'activity') renderActivity();
+  renderProfile();
   if (focus) $(`#h-${name}`).focus();
+  window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 function go(name) { if (location.hash === `#${name}`) show(name); else location.hash = name; }
+
+// side menu (drawer on phones, fixed on wide screens)
+function openDrawer() {
+  $('#drawer').classList.add('open'); $('#scrim').hidden = false;
+  $('#menu-btn').setAttribute('aria-expanded', 'true');
+  $('#drawer .side-nav a').focus();
+}
+function closeDrawer() {
+  if (!$('#drawer').classList.contains('open')) return;
+  $('#drawer').classList.remove('open'); $('#scrim').hidden = true;
+  $('#menu-btn').setAttribute('aria-expanded', 'false');
+}
+$('#menu-btn').addEventListener('click', openDrawer);
+$('#drawer-close').addEventListener('click', () => { closeDrawer(); $('#menu-btn').focus(); });
+$('#scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); fb.hideCard(); } });
+
+const NEED_LABEL = { blind: 'Bulag', low: 'Malabo ang paningin', none: '' };
+function renderProfile() {
+  const s = store.get();
+  const name = s.name || auth.currentName() || 'Kaibigan';
+  $('#profile-name').textContent = name;
+  $('#avatar').textContent = name.trim().charAt(0).toUpperCase() || 'S';
+  $('#profile-needs').textContent = [NEED_LABEL[s.needs.seeing], s.needs.moving && 'Paggalaw', s.needs.memory && 'Memorya'].filter(Boolean).join(' · ');
+}
+
+// ---------------- sign up / log in (accounts stay on this phone) ----------------
+function authError(id, msg) {
+  $(id).textContent = msg;
+  fb.say(msg, { priority: true, force: true });
+}
+function restart(hash) { location.hash = hash; location.reload(); }
+$('#signup-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    await auth.signUp({ name: f.name.value, email: f.email.value, password: f.password.value });
+    restart('setup');
+  } catch (err) { authError('#signup-error', err.message); }
+});
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    await auth.logIn({ email: f.email.value, password: f.password.value });
+    restart('home');
+  } catch (err) { authError('#login-error', err.message); }
+});
+$$('.guest-btn').forEach((b) => b.addEventListener('click', () => { auth.continueAsGuest(); restart('home'); }));
+$('#logout').addEventListener('click', () => { auth.logOut(); restart('login'); });
+// show or hide the password
+$$('.pw-eye').forEach((b) => b.addEventListener('click', () => {
+  const input = document.getElementById(b.dataset.for);
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  b.setAttribute('aria-pressed', String(reveal));
+  b.setAttribute('aria-label', reveal ? 'Itago ang password' : 'Ipakita ang password');
+  b.innerHTML = icon(reveal ? 'eye-off' : 'eye');
+}));
+// say your name instead of typing it
+$$('.mic-fill').forEach((b) => b.addEventListener('click', async () => {
+  try {
+    b.classList.add('listening');
+    const alts = await voice.listenOnce();
+    if (alts.length) { document.getElementById(b.dataset.for).value = alts[0]; fb.say(`Narinig ko: ${alts[0]}`, { force: true }); }
+  } catch { fb.say('Hindi gumana ang voice input dito. I-type na lang.', { force: true }); } finally { b.classList.remove('listening'); }
+}));
 
 // ---------------- setup (needs) ----------------
 function renderSetup() {
@@ -52,6 +133,7 @@ function renderSetup() {
   $$('input[name=seeing]').forEach((r) => { r.checked = r.value === needs.seeing; });
   $('input[name=moving]').checked = needs.moving;
   $('input[name=memory]').checked = needs.memory;
+  $('#setup-name').value = store.get().name || auth.currentName();
 }
 $('#setup-done').addEventListener('click', () => {
   fb.unlockAudio();
@@ -64,11 +146,11 @@ $('#setup-done').addEventListener('click', () => {
     sound: seeing !== 'none',
     cards: seeing !== 'blind',
   };
-  store.update({ needs, outputs, onboarded: true,
+  store.update({ needs, outputs, onboarded: true, name: $('#setup-name').value.trim(),
     earlyWarnMeters: needs.moving || needs.memory ? 900 : 600 });
   if (!store.get().sampleTripsAdded && !store.get().trips.length) addSamples(false);
-  fb.say('Handa na. Nasa Hanap ka. Pindutin ang malaking dilaw na button para maghanap ng sasakyan.', { priority: true, force: true });
-  go('scan');
+  fb.say('Handa na. Sabihin o i-type kung saan ka papunta.', { priority: true, force: true });
+  go('home');
 });
 $('#redo-setup').addEventListener('click', () => { store.update({ onboarded: false }); renderSetup(); go('setup'); });
 
@@ -85,7 +167,9 @@ scanner.init({
       lastMatch = ev;
       const b = $('#board-btn');
       b.hidden = false;
-      b.textContent = `Nakasakay na ako sa ${titleCase(ev.trip.route)}`;
+      b.querySelector('span').textContent = `Nakasakay na ako sa ${titleCase(ev.trip.route)}`;
+      activity.log(ev.sure ? 'seen' : 'maybe', `${ev.sure ? 'Nakita' : 'Hindi sigurado'}: ${titleCase(ev.trip.route)}`,
+        ev.sure ? `${VEHICLE[ev.trip.vehicle]} papuntang ${titleCase(ev.trip.dropOff || ev.trip.route)}` : 'Nagtanong sa pinto');
       scanStatus(`${ev.sure ? '' : 'Hindi sigurado: '}${titleCase(ev.trip.route)} (${VEHICLE[ev.trip.vehicle]})`);
     }
     if (ev.type === 'paused') setScanButton(false);
@@ -95,7 +179,7 @@ scanner.init({
 function setScanButton(on) {
   const b = $('#scan-toggle');
   b.setAttribute('aria-pressed', String(on));
-  b.textContent = on ? 'Naghahanap… (pindutin para itigil)' : 'Hanapin gamit ang camera';
+  b.querySelector('span').textContent = on ? 'Naghahanap… pindutin para itigil' : 'Simulan gamit ang camera';
 }
 
 async function startScan(src) {
@@ -105,6 +189,7 @@ async function startScan(src) {
     go('trips'); return;
   }
   $('#board-btn').hidden = true; lastMatch = null;
+  $('#viewer-empty').hidden = true;
   setScanButton(true);
   await scanner.start(src);
 }
@@ -169,28 +254,40 @@ function renderRide() {
   $('#ride-active').hidden = !active;
   const trips = store.get().trips;
   $('#ride-trips').innerHTML = trips.length
-    ? trips.map((t) => `<button type="button" data-trip="${t.id}">${markHTML(t)}<span>${esc(titleCase(t.dropOff || t.route))}<br><small>${VEHICLE[t.vehicle]} ${esc(titleCase(t.route))}</small></span></button>`).join('')
-    : '<p>Wala pang biyahe. Magdagdag sa <a href="#trips">Biyahe</a>.</p>';
+    ? trips.map((t) => `<button type="button" data-trip="${t.id}">${markHTML(t, 48)}<span>${esc(titleCase(t.dropOff || t.route))}<small>${VEHICLE[t.vehicle]} ${esc(titleCase(t.route))}</small></span></button>`).join('')
+    : '<p class="empty">Wala pang ruta. Magdagdag sa <a href="#trips">Mga ruta</a>.</p>';
 }
 $('#ride-trips').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-trip]'); if (!b) return;
   beginRide(store.get().trips.find((t) => t.id === b.dataset.trip));
 });
 
+let rideStart = null;
 function beginRide(trip) {
   fb.unlockAudio();
+  rideStart = null;
+  const drop = titleCase(trip.dropOff || trip.route);
+  $('#ride-dest').textContent = `Papuntang ${drop}`;
+  $('#ride-status').textContent = 'Kinukuha ang GPS…';
+  $('#ride-bar').style.width = '0%';
   ride.startRide(trip, {
     simulate: $('#ride-simulate').checked,
-    onUpdateCb: (u) => { $('#ride-status').textContent = u.text; },
+    onUpdateCb: (u) => {
+      if (u.meters == null) { $('#ride-status').textContent = u.text; return; }
+      if (rideStart == null) rideStart = u.meters;
+      $('#ride-status').textContent = u.meters > 1000 ? `${(u.meters / 1000).toFixed(1)} km pa` : u.meters > 50 ? `${u.meters} metro pa` : 'Nandito na';
+      $('#ride-bar').style.width = `${Math.min(100, Math.round(100 * (1 - u.meters / Math.max(rideStart, 1))))}%`;
+      if (u.meters <= 50) activity.log('arrive', `Nakarating sa ${drop}`, u.simulated ? 'Demo' : '');
+    },
   });
+  activity.log('ride', `Sumakay papuntang ${drop}`, `${VEHICLE[trip.vehicle]} ${titleCase(trip.route)}`);
   ride.listenShake(true);
-  $('#ride-status').textContent = `Bababa sa ${titleCase(trip.dropOff || trip.route)}`;
   const img = $('#ride-landmark');
   img.hidden = !trip.landmarkPhoto;
   if (trip.landmarkPhoto) { img.src = trip.landmarkPhoto; img.alt = `Palatandaan ng babaan: ${trip.dropOff}`; }
   renderRide();
 }
-$('#para-btn').addEventListener('click', () => ride.paraPo());
+$('#para-btn').addEventListener('click', () => { ride.paraPo(); activity.log('para', 'PARA PO', 'Pinindot ang PARA PO'); });
 $('#ride-end').addEventListener('click', () => { ride.endRide(); ride.listenShake(false); renderRide(); });
 $('#sms-btn').addEventListener('click', () => { const t = ride.current(); if (t) safety.tellFamily(t); });
 
@@ -207,7 +304,7 @@ $('#pocket').addEventListener('pointerdown', () => {
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('#pocket').addEventListener(ev, () => clearTimeout(pressTimer)));
 // double tap on the ride screen itself also says PARA PO
-$('#ride-status').addEventListener('dblclick', () => ride.paraPo());
+$('.ride-meter').addEventListener('dblclick', () => ride.paraPo());
 
 // ---------------- trips ----------------
 let editingId = null;
@@ -217,20 +314,21 @@ function renderTrips() {
   const trips = store.get().trips;
   $('#trip-list').innerHTML = trips.length ? trips.map((t) => `
     <li>
-      ${markHTML(t, 52)}
+      ${markHTML(t, 48)}
       <div class="info">
         <div class="route">${esc(titleCase(t.route))}</div>
-        <div>${VEHICLE[t.vehicle]}${t.via ? ` · via ${esc(titleCase(t.via))}` : ''}${t.bodyNumber ? ` · no. ${esc(t.bodyNumber)}` : ''}</div>
-        <div class="small">Babaan: ${esc(t.dropOff || '—')}${t.lat != null ? ' · may GPS' : ' · walang GPS'} · ${ROUTE_MARKS[t.mark % ROUTE_MARKS.length].name}</div>
+        <div class="meta">${VEHICLE[t.vehicle]}${t.via ? ` · via ${esc(titleCase(t.via))}` : ''}${t.bodyNumber ? ` · no. ${esc(t.bodyNumber)}` : ''}</div>
+        <div class="meta">Babaan: ${esc(t.dropOff || 'wala pa')}${t.lat != null ? '' : ' · walang GPS'}</div>
       </div>
       <div class="actions">
-        <button type="button" data-edit="${t.id}" aria-label="Baguhin ${esc(t.route)}">Baguhin</button>
-        <button type="button" data-del="${t.id}" aria-label="Burahin ${esc(t.route)}">Burahin</button>
+        <button type="button" class="round-btn" data-edit="${t.id}" aria-label="Baguhin ${esc(t.route)}">${icon('pencil', 22)}</button>
+        <button type="button" class="round-btn" data-del="${t.id}" aria-label="Burahin ${esc(t.route)}">${icon('trash-2', 22)}</button>
       </div>
-    </li>`).join('') : '<li>Wala pang biyahe. Magdagdag sa ibaba, o idagdag ang mga halimbawa.</li>';
+    </li>`).join('') : '<li class="empty">Wala pang ruta.</li>';
 }
 $('#trip-list').addEventListener('click', (e) => {
   const del = e.target.closest('[data-del]'); const ed = e.target.closest('[data-edit]');
+  if (del && !confirmDelete(del.dataset.del)) return;
   if (del) { store.removeTrip(del.dataset.del); renderTrips(); fb.say('Binura.'); }
   if (ed) openTripForm(store.get().trips.find((t) => t.id === ed.dataset.edit));
 });
@@ -239,7 +337,7 @@ function openTripForm(trip = null) {
   const f = $('#trip-form');
   editingId = trip ? trip.id : null; pendingPhoto = null;
   f.reset();
-  $('#trip-form-title').textContent = trip ? 'Baguhin ang biyahe' : 'Bagong biyahe';
+  $('#trip-form-title').textContent = trip ? 'Baguhin ang ruta' : 'Bagong ruta';
   if (trip) {
     f.vehicle.value = trip.vehicle; f.route.value = trip.route; f.via.value = trip.via || '';
     f.bodyNumber.value = trip.bodyNumber || ''; f.dropOff.value = trip.dropOff || '';
@@ -250,6 +348,7 @@ function openTripForm(trip = null) {
   f.route.focus();
 }
 $('#add-trip').addEventListener('click', () => openTripForm());
+$('#routes-add').addEventListener('click', (e) => { e.preventDefault(); go('trips'); openTripForm(); });
 $('#trip-cancel').addEventListener('click', () => { $('#trip-form').hidden = true; $('#add-trip').focus(); });
 $('#trip-form').addEventListener('change', (e) => {
   if (e.target.name === 'vehicle') $('#trip-form').classList.toggle('is-tricycle', e.target.value === 'tricycle');
@@ -328,7 +427,9 @@ function renderSettings() {
   $('#opt-rate').value = s.speechRate;
   $('#opt-warn').value = String(s.earlyWarnMeters);
   $('#opt-family').value = s.familyNumber;
+  $('#opt-name').value = s.name;
 }
+$('#opt-name').addEventListener('change', (e) => { store.update({ name: e.target.value.trim() }); renderProfile(); });
 $$('[data-output]').forEach((c) => c.addEventListener('change', () =>
   store.update((s) => { s.outputs[c.dataset.output] = c.checked; return s; })));
 $('#opt-sr').addEventListener('change', (e) => store.update({ useScreenReader: e.target.checked }));
@@ -342,13 +443,14 @@ $('#test-outputs').addEventListener('click', () => {
     cardTitle: titleCase(trip.route), cardDetail: 'nakahinto · sa kanan · mga 3 metro' });
 });
 $('#reset-all').addEventListener('click', () => {
-  if (!confirm('Burahin lahat ng biyahe at setting?')) return;
-  store.reset(); renderSetup(); go('setup');
+  const b = $('#reset-all');
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.querySelector('span').textContent = 'Pindutin ulit para burahin'; fb.say('Pindutin ulit para burahin lahat.'); return; }
+  store.reset(); activity.clear(); renderSetup(); go('setup');
 });
 
 // ---------------- global: card, lost, voice commands ----------------
 $('#alert-card').addEventListener('click', fb.hideCard);
-$('#btn-lost').addEventListener('click', () => safety.imLost());
+$('#btn-lost').addEventListener('click', () => { closeDrawer(); activity.log('lost', 'Naliligaw ako', 'Ipinadala ang lokasyon'); safety.imLost(); });
 
 let lastSpoken = '';
 $('#btn-voice').addEventListener('click', async () => {
@@ -368,22 +470,45 @@ function runCommand(action) {
     case 'scan': go('scan'); $('#scan-toggle').click(); break;
     case 'stop': stopScan(); fb.say('Itinigil.'); break;
     case 'ride': go('ride'); fb.say('Saan ka bababa? Pumili sa listahan.', { force: true }); break;
+    case 'home': go('home'); break;
     case 'para': ride.paraPo(); break;
-    case 'lost': safety.imLost(); break;
+    case 'lost': $('#btn-lost').click(); break;
     case 'trips': go('trips'); break;
     case 'settings': go('settings'); break;
     case 'repeat': { const li = $('#said-log li'); if (li) fb.say(li.textContent.replace(/^\S+\s+/, ''), { force: true, dedupeMs: 0 }); break; }
   }
 }
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fb.hideCard(); });
 
 // ---------------- start ----------------
 power.watchBattery((low) => {
   if (low) fb.say('Mahina ang baterya. Mas mabagal ang paghahanap para makatipid.', { force: true });
 });
+// activity screen
+function renderActivity() {
+  const items = activity.list();
+  $('#activity-list').innerHTML = items.length ? dashboard.activityHTML(items) : '<li class="empty">Wala pang activity.</li>';
+}
+$('#activity-clear').addEventListener('click', () => { activity.clear(); renderActivity(); fb.say('Binura ang activity.'); });
+
+// deleting a route asks once: a second tap within 4 s confirms
+let pendingDelete = null;
+function confirmDelete(id) {
+  if (pendingDelete && pendingDelete.id === id && Date.now() - pendingDelete.at < 4000) { pendingDelete = null; return true; }
+  pendingDelete = { id, at: Date.now() };
+  fb.say('Pindutin ulit ang burahin para sigurado.', { priority: true, force: true });
+  return false;
+}
+
+dashboard.init({
+  scan: (trip) => { go('scan'); if (trip) scanStatus(`Hinahanap: ${titleCase(trip.route)}. Pindutin ang Simulan.`); },
+  ride: (trip) => { go('ride'); beginRide(trip); },
+  addTrip: (dropOff) => { go('trips'); openTripForm(); $('#trip-form').dropOff.value = dropOff || ''; },
+});
+
 renderSetup();
-show(location.hash.slice(1) || 'scan', { focus: false });
+show(location.hash.slice(1) || 'home', { focus: false });
+if (!auth.current()) fb.say('Maligayang pagdating sa SakAi. Mag-log in o gumawa ng account.', { force: true });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));

@@ -26,6 +26,7 @@ const COMMANDS = [
   { action: 'lost', words: ['naliligaw', 'tulong', 'help', 'lost'] },
   { action: 'trips', words: ['biyahe', 'ruta', 'route', 'trip'] },
   { action: 'settings', words: ['ayos', 'settings', 'setting'] },
+  { action: 'home', words: ['dashboard', 'home', 'simula'] },
   { action: 'repeat', words: ['ulitin', 'ulit', 'repeat'] },
 ];
 

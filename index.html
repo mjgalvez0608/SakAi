@@ -4,185 +4,340 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SakAi: Accessible On-Device AI Travel Companion</title>
-  <meta name="claude:search" content="SakAi is a mobile web app that helps commuters find the right jeepney or tricycle by reading route signs with on-device AI and speaking alerts. A person saves trips, scans the road or runs a demo with sample sign photos, and gets drop-off warnings. High-contrast black and yellow screens with large buttons.">
+  <meta name="claude:search" content="SakAi is a mobile web app that helps commuters find the right jeepney or tricycle by reading route signs with on-device AI and speaking alerts. A person saves trips, scans the road or runs a demo with sample sign photos, and gets drop-off warnings. Dashboard with a map, a where-are-you-headed search, saved routes and past activity.">
   <meta name="description" content="SakAi helps blind, low-vision and other commuters find the right jeepney or tricycle and get off at the right stop. All AI runs on the phone. Free, no account.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0047AB">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Laktawan papunta sa nilalaman</a>
 
-  <header class="topbar">
-    <div class="brand" aria-label="SakAi">Sak<span>Ai</span></div>
-    <button id="btn-voice" class="icon-btn" aria-label="Utos sa boses. Sabihin: hanap, sakay, para, tulong, biyahe">🎤<span class="sr-only">Boses</span></button>
-    <button id="btn-lost" class="lost-btn">Naliligaw ako</button>
-  </header>
-
-  <main id="main">
-    <!-- ================= SETUP ================= -->
-    <section id="screen-setup" class="screen" hidden aria-labelledby="h-setup">
-      <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
-      <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account. Libre.</p>
-
-      <fieldset class="choices">
-        <legend>Paano ang paningin mo?</legend>
-        <label class="choice"><input type="radio" name="seeing" value="blind"> <span><b>Bulag</b> Hindi nakakakita</span></label>
-        <label class="choice"><input type="radio" name="seeing" value="low"> <span><b>Malabo ang paningin</b> Low o residual vision</span></label>
-        <label class="choice"><input type="radio" name="seeing" value="none"> <span><b>Nakakakita</b> Ibang pangangailangan</span></label>
-      </fieldset>
-
-      <fieldset class="choices">
-        <legend>Iba pang pangangailangan (puwedeng marami)</legend>
-        <label class="choice"><input type="checkbox" name="moving"> <span><b>Paggalaw</b> Mabagal o hirap sumakay</span></label>
-        <label class="choice"><input type="checkbox" name="memory"> <span><b>Memorya</b> Kailangan ng gabay sa daan</span></label>
-      </fieldset>
-
-      <button id="setup-done" class="big primary">Tapos, simulan</button>
-      <p class="small">Puwedeng palitan ito anumang oras sa <b>Ayos</b>.</p>
-    </section>
-
-    <!-- ================= SCAN ================= -->
-    <section id="screen-scan" class="screen" hidden aria-labelledby="h-scan">
-      <h1 id="h-scan" tabindex="-1">Hanapin ang sasakyan</h1>
-      <p id="scan-status" class="status" role="status" aria-live="polite">Pindutin ang Hanapin. Itapat ang telepono sa kalsada.</p>
-
-      <button id="scan-toggle" class="big primary" aria-pressed="false">Hanapin gamit ang camera</button>
-
-      <div class="viewer" id="viewer">
-        <canvas id="frame" aria-hidden="true"></canvas>
-        <canvas id="overlay" aria-hidden="true"></canvas>
-        <div id="dark-layer" class="dark-layer" hidden>Madilim ang screen para makatipid. Tumatakbo pa rin.</div>
-      </div>
-      <p id="tilt-status" class="small" aria-live="off"></p>
-
-      <button id="board-btn" class="big success" hidden>Nakasakay na ako</button>
-
-      <div class="row">
-        <button id="dark-toggle" class="mid" aria-pressed="false">Madilim na screen</button>
-        <button id="scan-stop" class="mid">Itigil</button>
-      </div>
-
-      <details class="demo" open>
-        <summary>Demo mode: subukan gamit ang mga larawan</summary>
-        <p class="small">Para sa pagsubok at sa mga hurado. Totoong AI ang nagbabasa ng karatula; ang paggalaw lang ng sasakyan ang ginaya.</p>
-        <div id="sample-list" class="sample-list"></div>
-        <label class="file-btn mid">Mag-upload ng larawan o video
-          <input id="upload" type="file" accept="image/*,video/*">
-        </label>
-      </details>
-
-      <details class="debug">
-        <summary>Nabasa ng AI (para sa tumutulong)</summary>
-        <p id="ocr-text" class="mono">—</p>
-      </details>
-    </section>
-
-    <!-- ================= RIDE ================= -->
-    <section id="screen-ride" class="screen" hidden aria-labelledby="h-ride">
-      <h1 id="h-ride" tabindex="-1">Nakasakay</h1>
-      <div id="ride-pick">
-        <p>Saan ka bababa?</p>
-        <div id="ride-trips" class="trip-buttons"></div>
-        <label class="switch"><input type="checkbox" id="ride-simulate"> <span>Demo: gayahin ang GPS habang umaandar</span></label>
-      </div>
-      <div id="ride-active" hidden>
-        <p id="ride-status" class="status big-text" role="status" aria-live="polite"></p>
-        <button id="para-btn" class="huge danger">PARA PO</button>
-        <button id="pocket-btn" class="big">Ilagay sa bulsa (madilim)</button>
-        <button id="sms-btn" class="mid">I-text ang pamilya</button>
-        <button id="ride-end" class="mid">Tapusin ang biyahe</button>
-        <img id="ride-landmark" class="landmark" alt="" hidden>
-      </div>
-    </section>
-
-    <!-- ================= TRIPS ================= -->
-    <section id="screen-trips" class="screen" hidden aria-labelledby="h-trips">
-      <h1 id="h-trips" tabindex="-1">Mga biyahe ko</h1>
-      <ul id="trip-list" class="trip-list"></ul>
-      <button id="add-trip" class="big primary">Magdagdag ng biyahe</button>
-      <button id="add-samples" class="mid">Idagdag ang mga halimbawang biyahe</button>
-
-      <form id="trip-form" class="card-form" hidden>
-        <h2 id="trip-form-title">Bagong biyahe</h2>
-        <fieldset class="choices inline">
-          <legend>Sasakyan</legend>
-          <label class="choice"><input type="radio" name="vehicle" value="jeepney" checked> <span><b>Dyip</b></span></label>
-          <label class="choice"><input type="radio" name="vehicle" value="tricycle"> <span><b>Traysikel</b></span></label>
-        </fieldset>
-        <label>Nakasulat sa karatula (ruta o TODA)
-          <span class="with-mic"><input name="route" required autocomplete="off" placeholder="hal. CUBAO o BAGBAG TODA">
-          <button type="button" class="icon-btn mic" data-for="route" aria-label="Sabihin ang ruta">🎤</button></span>
-        </label>
-        <label>Dadaan sa (via), kung mahalaga
-          <span class="with-mic"><input name="via" autocomplete="off" placeholder="hal. ESPAÑA">
-          <button type="button" class="icon-btn mic" data-for="via" aria-label="Sabihin ang via">🎤</button></span>
-        </label>
-        <label class="tricycle-only">Body number ng traysikel (opsyonal)
-          <input name="bodyNumber" inputmode="numeric" autocomplete="off">
-        </label>
-        <label>Saan bababa
-          <span class="with-mic"><input name="dropOff" autocomplete="off" placeholder="hal. SM North EDSA">
-          <button type="button" class="icon-btn mic" data-for="dropOff" aria-label="Sabihin ang babaan">🎤</button></span>
-        </label>
-        <div class="row">
-          <button type="button" id="use-here" class="mid">Gamitin ang lokasyon ko ngayon</button>
+  <div class="shell">
+    <!-- ================= SIDE MENU ================= -->
+    <aside id="drawer" class="sidebar" aria-label="Menu">
+      <div class="profile">
+        <div class="avatar" id="avatar" aria-hidden="true">S</div>
+        <div>
+          <div class="profile-name" id="profile-name">Kaibigan</div>
+          <div class="profile-needs" id="profile-needs"></div>
         </div>
-        <label>Lokasyon ng babaan (lat, lng)
-          <input name="coords" autocomplete="off" placeholder="14.6566, 121.0300">
-        </label>
-        <label>Larawan ng palatandaan (para sa pamilya)
-          <input name="photo" type="file" accept="image/*">
-        </label>
-        <div class="row">
-          <button type="submit" class="big primary">I-save</button>
-          <button type="button" id="trip-cancel" class="mid">Kanselahin</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- ================= SETTINGS ================= -->
-    <section id="screen-settings" class="screen" hidden aria-labelledby="h-settings">
-      <h1 id="h-settings" tabindex="-1">Ayos</h1>
-      <fieldset class="choices">
-        <legend>Paano ka aalertuhin? (puwedeng pagsamahin)</legend>
-        <label class="switch"><input type="checkbox" data-output="speech"> <span>Boses</span></label>
-        <label class="switch"><input type="checkbox" data-output="vibration"> <span>Vibrate (iba-iba bawat ruta)</span></label>
-        <label class="switch"><input type="checkbox" data-output="sound"> <span>Tunog (iba-iba bawat ruta)</span></label>
-        <label class="switch"><input type="checkbox" data-output="cards"> <span>Malaking card na may kulay at hugis</span></label>
-      </fieldset>
-      <label class="switch"><input type="checkbox" id="opt-sr"> <span>Gumagamit ako ng TalkBack o VoiceOver (ipabasa sa screen reader)</span></label>
-      <label>Bilis ng boses
-        <input type="range" id="opt-rate" min="0.6" max="1.6" step="0.1">
-      </label>
-      <label>Babala bago bumaba
-        <select id="opt-warn">
-          <option value="400">400 metro (mga 1 hintuan)</option>
-          <option value="600">600 metro (1 hanggang 2 hintuan)</option>
-          <option value="900">900 metro (mga 2 hintuan)</option>
-        </select>
-      </label>
-      <label>Numero ng pamilya (para sa text)
-        <input id="opt-family" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx">
-      </label>
-      <button id="test-outputs" class="mid">Subukan ang mga alerto</button>
-      <button id="redo-setup" class="mid">Baguhin ang mga pangangailangan</button>
-      <button id="reset-all" class="mid danger-outline">Burahin lahat ng data</button>
-      <div class="about">
-        <h2>Privacy</h2>
-        <p>Walang video, larawan o lokasyon na umaalis sa telepono, maliban kung ikaw mismo ang mag-text sa pamilya. Walang account. Libre.</p>
-        <details><summary>Nasabi kamakailan</summary><ol id="said-log" class="mono small"></ol></details>
+        <button class="icon-btn drawer-close" id="drawer-close" aria-label="Isara ang menu"><i data-icon="x"></i></button>
       </div>
-    </section>
-  </main>
+      <nav class="side-nav" aria-label="Mga screen">
+        <a href="#home" data-tab="home"><i data-icon="layout-dashboard"></i><span>Dashboard</span></a>
+        <a href="#scan" data-tab="scan"><i data-icon="scan-line"></i><span>Hanapin ang sakay</span></a>
+        <a href="#ride" data-tab="ride"><i data-icon="navigation"></i><span>Nakasakay</span></a>
+        <a href="#trips" data-tab="trips"><i data-icon="route"></i><span>Mga ruta</span></a>
+        <a href="#activity" data-tab="activity"><i data-icon="history"></i><span>Activity</span></a>
+        <a href="#settings" data-tab="settings"><i data-icon="settings"></i><span>Settings</span></a>
+      </nav>
+      <button class="lost-btn" id="btn-lost"><i data-icon="triangle-alert"></i><span>Naliligaw ako</span></button>
+      <div class="side-foot">
+        <a class="terms-link" href="#terms" data-tab="terms"><i data-icon="file-text" data-size="20"></i><span>Terms and Conditions</span></a>
+        <button class="terms-link logout" id="logout"><i data-icon="log-out" data-size="20"></i><span>Log out</span></button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
 
-  <nav class="tabs" aria-label="Mga screen">
-    <a href="#scan" data-tab="scan"><span aria-hidden="true">◉</span> Hanap</a>
-    <a href="#ride" data-tab="ride"><span aria-hidden="true">▶</span> Sakay</a>
-    <a href="#trips" data-tab="trips"><span aria-hidden="true">☰</span> Biyahe</a>
-    <a href="#settings" data-tab="settings"><span aria-hidden="true">⚙</span> Ayos</a>
+    <div class="content">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Buksan ang menu" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
+        <div class="brand" aria-label="SakAi">Sak<span>Ai</span></div>
+        <div class="topbar-actions">
+          <button id="btn-voice" class="icon-btn" aria-label="Utos sa boses. Sabihin: hanap, sakay, para, tulong o biyahe"><i data-icon="mic"></i></button>
+        </div>
+      </header>
+
+      <main id="main">
+        <!-- ================= SIGN UP / LOG IN ================= -->
+        <section id="screen-signup" class="screen auth" hidden aria-labelledby="h-signup">
+          <div class="auth-card">
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <h1 id="h-signup" tabindex="-1">Gumawa ng account</h1>
+            <p class="hint">Nasa telepono mo lang ang account. Walang ipinapadala sa internet.</p>
+            <form id="signup-form" class="auth-form" novalidate>
+              <label class="field" for="su-name">Pangalan</label>
+              <div class="with-mic"><input id="su-name" name="name" autocomplete="name" required>
+                <button type="button" class="round-btn mic-fill" data-for="su-name" aria-label="Sabihin ang pangalan mo"><i data-icon="mic"></i></button></div>
+              <label class="field" for="su-password">Password</label>
+              <div class="pw-row"><input id="su-password" name="password" type="password" autocomplete="new-password" required minlength="6" aria-describedby="su-pw-hint">
+                <button type="button" class="pw-eye" data-for="su-password" aria-label="Ipakita ang password" aria-pressed="false"><i data-icon="eye"></i></button></div>
+              <p id="su-pw-hint" class="hint">6 na letra o numero man lang.</p>
+              <label class="field" for="su-email">Email</label>
+              <input id="su-email" name="email" type="email" inputmode="email" autocomplete="email" required>
+              <p class="form-error" id="signup-error" role="alert"></p>
+              <button type="submit" class="btn btn-primary btn-lg">Sign up</button>
+            </form>
+            <p class="auth-switch">May account na? <a href="#login">Log in</a></p>
+            <button type="button" class="btn btn-quiet guest-btn">Gamitin nang walang account</button>
+          </div>
+        </section>
+
+        <section id="screen-login" class="screen auth" hidden aria-labelledby="h-login">
+          <div class="auth-card">
+            <div class="auth-brand"><span class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="34"></i></span><span class="brand">Sak<span>Ai</span></span></div>
+            <h1 id="h-login" tabindex="-1">Mag-log in</h1>
+            <p class="hint">Kasama mo sa pagsakay ng dyip at traysikel.</p>
+            <form id="login-form" class="auth-form" novalidate>
+              <label class="field" for="li-email">Email</label>
+              <input id="li-email" name="email" type="email" inputmode="email" autocomplete="username" required>
+              <label class="field" for="li-password">Password</label>
+              <div class="pw-row"><input id="li-password" name="password" type="password" autocomplete="current-password" required>
+                <button type="button" class="pw-eye" data-for="li-password" aria-label="Ipakita ang password" aria-pressed="false"><i data-icon="eye"></i></button></div>
+              <p class="form-error" id="login-error" role="alert"></p>
+              <button type="submit" class="btn btn-primary btn-lg">Log in</button>
+            </form>
+            <p class="auth-switch">Wala pang account? <a href="#signup">Sign up</a></p>
+            <button type="button" class="btn btn-quiet guest-btn">Gamitin nang walang account</button>
+          </div>
+        </section>
+
+        <!-- ================= SETUP ================= -->
+        <section id="screen-setup" class="screen narrow" hidden aria-labelledby="h-setup">
+          <div class="hero-mark" aria-hidden="true"><i data-icon="bus" data-size="40"></i></div>
+          <h1 id="h-setup" tabindex="-1">Maligayang pagdating sa SakAi</h1>
+          <p class="lead">Kasama mo sa pagsakay ng dyip at traysikel. Lahat ng AI ay tumatakbo sa telepono mo. Walang account at libre.</p>
+
+          <label class="field">Ano ang pangalan mo?
+            <input id="setup-name" autocomplete="given-name" placeholder="hal. Lola Nena">
+          </label>
+
+          <fieldset class="choices">
+            <legend>Paano ang paningin mo?</legend>
+            <label class="choice"><input type="radio" name="seeing" value="blind"><span class="choice-text"><b>Bulag</b><small>Hindi nakakakita</small></span></label>
+            <label class="choice"><input type="radio" name="seeing" value="low"><span class="choice-text"><b>Malabo ang paningin</b><small>Low o residual vision</small></span></label>
+            <label class="choice"><input type="radio" name="seeing" value="none"><span class="choice-text"><b>Nakakakita</b><small>Ibang pangangailangan</small></span></label>
+          </fieldset>
+
+          <fieldset class="choices">
+            <legend>Iba pang pangangailangan</legend>
+            <label class="choice"><input type="checkbox" name="moving"><span class="choice-text"><b>Paggalaw</b><small>Mabagal o hirap sumakay</small></span></label>
+            <label class="choice"><input type="checkbox" name="memory"><span class="choice-text"><b>Memorya</b><small>Kailangan ng gabay sa daan</small></span></label>
+          </fieldset>
+
+          <button id="setup-done" class="btn btn-primary btn-lg">Simulan</button>
+          <p class="hint">Puwedeng palitan ito anumang oras sa Settings.</p>
+        </section>
+
+        <!-- ================= DASHBOARD ================= -->
+        <section id="screen-home" class="screen" hidden aria-labelledby="h-home">
+          <h1 id="h-home" class="greeting" tabindex="-1"><span id="greet-time">Magandang araw</span>, <span id="greet-name">Kaibigan</span></h1>
+
+          <div class="dash">
+            <div class="dash-main">
+              <div class="map-card" id="map-card">
+                <div id="map" class="map" role="img" aria-label="Mapa ng lokasyon mo at ng mga babaan"></div>
+                <button class="map-btn" id="map-expand" aria-label="Palakihin ang mapa" aria-pressed="false"><i data-icon="maximize-2"></i></button>
+                <button class="map-btn map-btn-2" id="map-locate" aria-label="Ipakita ang lokasyon ko"><i data-icon="locate-fixed"></i></button>
+
+                <form class="search-card" id="search-form" role="search">
+                  <label for="search-input" class="search-label">Saan ka papunta?</label>
+                  <div class="search-row">
+                    <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+                    <input id="search-input" type="search" autocomplete="off" placeholder="hal. Cubao" aria-describedby="search-help">
+                    <button type="button" class="round-btn" id="search-mic" aria-label="Sabihin kung saan ka papunta"><i data-icon="mic"></i></button>
+                    <button type="button" class="round-btn round-primary" id="search-scan" aria-label="Hanapin ang sasakyan gamit ang camera"><i data-icon="scan-line"></i></button>
+                  </div>
+                  <p id="search-help" class="sr-only">Pumili sa mga ruta mong naka-save.</p>
+                  <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+                </form>
+              </div>
+
+              <div id="trip-panel" class="trip-panel" hidden aria-live="polite"></div>
+
+              <div class="section-head">
+                <h2>Mga ruta</h2>
+                <a class="add-btn" href="#trips" id="routes-add" aria-label="Magdagdag ng ruta"><i data-icon="plus"></i></a>
+              </div>
+              <div id="route-chips" class="route-chips"></div>
+            </div>
+
+            <aside class="dash-side" aria-labelledby="h-past">
+              <div class="section-head">
+                <h2 id="h-past">Past activity</h2>
+                <a class="text-link" href="#activity">Lahat</a>
+              </div>
+              <ol id="past-list" class="activity-list"></ol>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ================= SCAN ================= -->
+        <section id="screen-scan" class="screen narrow" hidden aria-labelledby="h-scan">
+          <h1 id="h-scan" tabindex="-1">Hanapin ang sakay</h1>
+          <p id="scan-status" class="status" role="status" aria-live="polite">Itapat ang telepono sa kalsada, saka pindutin ang Simulan.</p>
+
+          <div class="viewer" id="viewer">
+            <canvas id="frame" aria-hidden="true"></canvas>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+            <div id="viewer-empty" class="viewer-empty"><i data-icon="scan-line" data-size="44"></i><span>Dito lalabas ang camera</span></div>
+            <div id="dark-layer" class="dark-layer" hidden>Madilim ang screen para makatipid. Tuloy ang paghahanap.</div>
+          </div>
+          <p id="tilt-status" class="hint" aria-live="off"></p>
+
+          <button id="scan-toggle" class="btn btn-primary btn-lg" aria-pressed="false"><i data-icon="scan-line"></i><span>Simulan gamit ang camera</span></button>
+          <button id="board-btn" class="btn btn-ok btn-lg" hidden><i data-icon="circle-check"></i><span>Nakasakay na ako</span></button>
+
+          <div class="btn-row">
+            <button id="dark-toggle" class="btn btn-outline" aria-pressed="false"><i data-icon="moon"></i><span>Madilim na screen</span></button>
+            <button id="scan-stop" class="btn btn-outline"><i data-icon="circle-stop"></i><span>Itigil</span></button>
+          </div>
+
+          <section class="panel" aria-labelledby="h-demo">
+            <h2 id="h-demo">Demo mode</h2>
+            <p class="hint">Subukan gamit ang mga larawan. Totoong AI ang nagbabasa ng karatula; ang galaw lang ng sasakyan ang ginaya.</p>
+            <div id="sample-list" class="sample-list"></div>
+            <label class="btn btn-outline file-btn"><i data-icon="image"></i><span>Mag-upload ng larawan o video</span>
+              <input id="upload" type="file" accept="image/*,video/*">
+            </label>
+          </section>
+
+          <details class="panel">
+            <summary>Nabasa ng AI</summary>
+            <p id="ocr-text" class="mono">Wala pa.</p>
+          </details>
+        </section>
+
+        <!-- ================= RIDE ================= -->
+        <section id="screen-ride" class="screen narrow" hidden aria-labelledby="h-ride">
+          <h1 id="h-ride" tabindex="-1">Nakasakay</h1>
+          <div id="ride-pick">
+            <p class="lead">Saan ka bababa?</p>
+            <div id="ride-trips" class="trip-buttons"></div>
+            <label class="switch"><input type="checkbox" id="ride-simulate"><span>Demo: gayahin ang GPS habang umaandar</span></label>
+          </div>
+          <div id="ride-active" hidden>
+            <div class="ride-meter">
+              <div class="ride-dest" id="ride-dest"></div>
+              <div id="ride-status" class="ride-distance" role="status" aria-live="polite"></div>
+              <div class="ride-bar"><span id="ride-bar"></span></div>
+            </div>
+            <button id="para-btn" class="btn btn-para"><i data-icon="hand" data-size="44"></i><span>PARA PO</span></button>
+            <div class="btn-row">
+              <button id="pocket-btn" class="btn btn-outline"><i data-icon="moon"></i><span>Pocket mode</span></button>
+              <button id="sms-btn" class="btn btn-outline"><i data-icon="message-square"></i><span>I-text ang pamilya</span></button>
+            </div>
+            <button id="ride-end" class="btn btn-quiet"><i data-icon="flag"></i><span>Tapusin ang biyahe</span></button>
+            <img id="ride-landmark" class="landmark" alt="" hidden>
+          </div>
+        </section>
+
+        <!-- ================= TRIPS ================= -->
+        <section id="screen-trips" class="screen narrow" hidden aria-labelledby="h-trips">
+          <h1 id="h-trips" tabindex="-1">Mga ruta</h1>
+          <ul id="trip-list" class="trip-list"></ul>
+          <button id="add-trip" class="btn btn-primary btn-lg"><i data-icon="plus"></i><span>Magdagdag ng ruta</span></button>
+          <button id="add-samples" class="btn btn-quiet">Idagdag ang mga halimbawang ruta</button>
+
+          <form id="trip-form" class="panel trip-form" hidden>
+            <h2 id="trip-form-title">Bagong ruta</h2>
+            <fieldset class="choices inline">
+              <legend>Sasakyan</legend>
+              <label class="choice"><input type="radio" name="vehicle" value="jeepney" checked><span class="choice-text"><b>Dyip</b></span></label>
+              <label class="choice"><input type="radio" name="vehicle" value="tricycle"><span class="choice-text"><b>Traysikel</b></span></label>
+            </fieldset>
+            <label class="field">Nakasulat sa karatula
+              <span class="with-mic"><input name="route" required autocomplete="off" placeholder="hal. CUBAO o BAGBAG TODA">
+              <button type="button" class="round-btn mic" data-for="route" aria-label="Sabihin ang ruta"><i data-icon="mic"></i></button></span>
+            </label>
+            <label class="field">Dadaan sa (via), kung mahalaga
+              <span class="with-mic"><input name="via" autocomplete="off" placeholder="hal. ESPAÑA">
+              <button type="button" class="round-btn mic" data-for="via" aria-label="Sabihin ang via"><i data-icon="mic"></i></button></span>
+            </label>
+            <label class="field tricycle-only">Body number ng traysikel
+              <input name="bodyNumber" inputmode="numeric" autocomplete="off">
+            </label>
+            <label class="field">Saan bababa
+              <span class="with-mic"><input name="dropOff" autocomplete="off" placeholder="hal. SM North EDSA">
+              <button type="button" class="round-btn mic" data-for="dropOff" aria-label="Sabihin ang babaan"><i data-icon="mic"></i></button></span>
+            </label>
+            <label class="field">Lokasyon ng babaan (lat, lng)
+              <input name="coords" autocomplete="off" placeholder="14.6566, 121.0300">
+            </label>
+            <button type="button" id="use-here" class="btn btn-outline"><i data-icon="locate-fixed"></i><span>Gamitin ang lokasyon ko ngayon</span></button>
+            <label class="field">Larawan ng palatandaan (para sa pamilya)
+              <input name="photo" type="file" accept="image/*">
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">I-save</button>
+              <button type="button" id="trip-cancel" class="btn btn-outline">Kanselahin</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ================= ACTIVITY ================= -->
+        <section id="screen-activity" class="screen narrow" hidden aria-labelledby="h-activity">
+          <h1 id="h-activity" tabindex="-1">Activity</h1>
+          <ol id="activity-list" class="activity-list"></ol>
+          <button id="activity-clear" class="btn btn-quiet"><i data-icon="trash-2"></i><span>Burahin ang activity</span></button>
+        </section>
+
+        <!-- ================= SETTINGS ================= -->
+        <section id="screen-settings" class="screen narrow" hidden aria-labelledby="h-settings">
+          <h1 id="h-settings" tabindex="-1">Settings</h1>
+          <section class="panel">
+            <h2>Paano ka aalertuhin?</h2>
+            <p class="hint">Puwedeng pagsamahin.</p>
+            <label class="switch"><input type="checkbox" data-output="speech"><i data-icon="volume-2"></i><span>Boses</span></label>
+            <label class="switch"><input type="checkbox" data-output="vibration"><i data-icon="vibrate"></i><span>Vibrate, iba-iba bawat ruta</span></label>
+            <label class="switch"><input type="checkbox" data-output="sound"><i data-icon="music"></i><span>Tunog, iba-iba bawat ruta</span></label>
+            <label class="switch"><input type="checkbox" data-output="cards"><i data-icon="eye"></i><span>Malaking card na may kulay at hugis</span></label>
+            <button id="test-outputs" class="btn btn-outline"><i data-icon="play"></i><span>Subukan ang mga alerto</span></button>
+          </section>
+          <section class="panel">
+            <h2>Boses at babala</h2>
+            <label class="switch"><input type="checkbox" id="opt-sr"><span>Gumagamit ako ng TalkBack o VoiceOver</span></label>
+            <label class="field">Bilis ng boses
+              <input type="range" id="opt-rate" min="0.6" max="1.6" step="0.1">
+            </label>
+            <label class="field">Babala bago bumaba
+              <select id="opt-warn">
+                <option value="400">400 metro (mga 1 hintuan)</option>
+                <option value="600">600 metro (1 hanggang 2 hintuan)</option>
+                <option value="900">900 metro (mga 2 hintuan)</option>
+              </select>
+            </label>
+          </section>
+          <section class="panel">
+            <h2>Ikaw</h2>
+            <label class="field">Pangalan
+              <input id="opt-name" autocomplete="given-name">
+            </label>
+            <label class="field">Numero ng pamilya
+              <input id="opt-family" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx">
+            </label>
+            <button id="redo-setup" class="btn btn-outline">Baguhin ang mga pangangailangan</button>
+            <button id="reset-all" class="btn btn-danger-outline"><i data-icon="trash-2"></i><span>Burahin lahat ng data</span></button>
+          </section>
+          <details class="panel"><summary>Nasabi kamakailan</summary><ol id="said-log" class="mono said-log"></ol></details>
+        </section>
+
+        <!-- ================= TERMS ================= -->
+        <section id="screen-terms" class="screen narrow prose" hidden aria-labelledby="h-terms">
+          <h1 id="h-terms" tabindex="-1">Terms and Conditions</h1>
+          <p>Ang SakAi ay pantulong lamang. Hindi nito pinapalitan ang sariling ingat, ang tungkod, o ang tulong ng ibang tao.</p>
+          <h2>Privacy</h2>
+          <p>Lahat ng AI ay tumatakbo sa telepono mo. Walang video, larawan o lokasyon na ipinapadala sa server. Ang mga ruta at activity ay nasa telepono lang. Kapag ikaw mismo ang nag-text sa pamilya, ang SMS app mo ang magpapadala.</p>
+          <h2>Kapag hindi sigurado</h2>
+          <p>Puwedeng magkamali ang pagbasa ng karatula, lalo na sa gabi, sa ulan o sa sirang pintura. Kapag hindi sigurado ang SakAi, sasabihin nito iyon. Magtanong sa pinto bago sumakay.</p>
+          <h2>Mapa</h2>
+          <p>Ang mapa ay galing sa OpenStreetMap contributors. Kailangan ng internet para sa mapa; gumagana ang paghahanap ng sasakyan kahit walang internet pagkatapos ng unang gamit.</p>
+          <h2>Libre</h2>
+          <p>Walang bayad, walang account, at walang API key. Open-source ang mga ginamit na library (TensorFlow.js, COCO-SSD, Tesseract.js, Leaflet).</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="bottom-tabs" aria-label="Mabilisang menu">
+    <a href="#home" data-tab="home"><i data-icon="layout-dashboard"></i><span>Home</span></a>
+    <a href="#scan" data-tab="scan"><i data-icon="scan-line"></i><span>Hanap</span></a>
+    <a href="#ride" data-tab="ride"><i data-icon="navigation"></i><span>Sakay</span></a>
+    <a href="#activity" data-tab="activity"><i data-icon="history"></i><span>Activity</span></a>
   </nav>
 
   <div id="alert-card" class="alert-card" hidden aria-hidden="true"></div>
@@ -191,6 +346,7 @@
   </div>
   <div id="live" class="sr-only" aria-live="assertive"></div>
 
+  <script src="vendor/leaflet/leaflet.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 // sw.js: makes SakAi work offline after the first open.
-// The app shell is cached on install. The AI files (about 30 MB) are cached the first
+// The app shell is cached on install. Map tiles need internet and are not cached. The AI files (about 30 MB) are cached the first
 // time they are used, so after one scan everything works without internet.
-const VERSION = 'sakai-v1';
+const VERSION = 'sakai-v2';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/storage.js', 'js/feedback.js', 'js/scanner.js', 'js/sources.js', 'js/tracker.js',
   'js/detector.js', 'js/ocr.js', 'js/matcher.js', 'js/phrases.js', 'js/tilt.js', 'js/ride.js', 'js/geo.js',
-  'js/safety.js', 'js/voice.js', 'js/power.js', 'js/loader.js',
+  'js/safety.js', 'js/voice.js', 'js/power.js', 'js/loader.js', 'js/icons.js', 'js/activity.js', 'js/dashboard.js',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/fonts/atkinson-hyperlegible-latin-400-normal.woff2',
+  'vendor/fonts/atkinson-hyperlegible-latin-700-normal.woff2', 'js/auth.js',
   'demo/jeep-cubao.jpg', 'demo/jeep-quiapo.jpg', 'demo/jeep-sm-north.jpg', 'demo/jeep-divisoria.jpg', 'demo/tricycle-bagbag.jpg',
 ];
 

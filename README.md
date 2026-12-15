@@ -14,13 +14,16 @@ Live app: see the Vercel link in the repository's About section.
 
 | Feature | Where in the code |
 | --- | --- |
+| Sign up and Log in kept on the phone (password stored only as a salted PBKDF2 hash); each account has its own routes and activity; guest mode | `js/auth.js` |
+| Dashboard: free OpenStreetMap map with saved drop-offs and the road route, "Saan ka papunta?" search with voice, saved routes, past activity | `js/dashboard.js`, `js/activity.js` |
+| Responsive: side menu on wide screens, drawer and bottom tabs on phones | `index.html`, `css/styles.css` |
 | Vehicle detection (COCO-SSD: bus/truck/car = jeepney candidate, motorcycle = tricycle candidate) | `js/detector.js` |
 | Approaching / stopped nearby / leaving, with direction (left, ahead, right) and rough distance | `js/tracker.js` |
 | Sign reading: finds text bands on the vehicle (route board, via plate, TODA name, body number) and reads them with Tesseract.js | `js/ocr.js` |
 | Fuzzy match to saved routes ("CUBA0" = "CUBAO"), via-street and body-number checks | `js/matcher.js` |
 | Speaks only when 3 of the last 5 readings agree; says "hindi sigurado" and suggests asking at the door otherwise | `js/tracker.js`, `js/scanner.js` |
 | Output modes that combine: speech, a vibration rhythm per route, a sound per route, full-screen cards with colour + shape | `js/feedback.js` |
-| Follows the phone's text size, light/dark, increased contrast and reduced motion; TalkBack/VoiceOver mode sends speech to the screen reader | `css/styles.css`, `js/feedback.js` |
+| Low-vision design: Atkinson Hyperlegible type, colour-blind-safe palette (Okabe-Ito based) with every route also marked by a shape, large touch targets; follows the phone's text size, light/dark, increased contrast and reduced motion; TalkBack/VoiceOver mode | `css/styles.css`, `js/feedback.js` |
 | Tilt cues so the phone faces the road at any height ("Ibaba nang kaunti", tick when good) | `js/tilt.js` |
 | On board: says the drop-off, suggests sitting near the driver, GPS warning 1-2 stops before (strong vibration + voice), then "Para po" prompt | `js/ride.js` |
 | Backup loud "PARA PO" on a button, a double tap in pocket mode, or a shake | `js/ride.js` |
@@ -74,6 +77,10 @@ It is a static site with no build step.
 index.html            screens and accessible markup
 css/styles.css        high-contrast styles that follow phone settings
 js/app.js             navigation and wiring
+js/auth.js            on-device sign up / log in
+js/dashboard.js       map, search, routes, past activity
+js/activity.js        activity history
+js/icons.js           Lucide icons, inlined
 js/scanner.js         roadside pipeline: frame > detect > track > OCR > match > agree > alert
 js/detector.js        TensorFlow.js + COCO-SSD
 js/ocr.js             text-band finder + Tesseract.js
@@ -104,10 +111,15 @@ demo/                 sample sign images (made by the team for testing)
 | Tesseract English trained data (4.0.0_best_int) | OCR language model | Apache 2.0 |
 | Web Speech API (speechSynthesis, SpeechRecognition) | voice output, voice input | browser built-in |
 | Vibration, Geolocation, Device Orientation/Motion, Media Capture (camera), Screen Wake Lock, Battery Status, Web Share APIs | phone features | browser built-in |
-| Web Audio API | per-route sounds, no audio files | browser built-in |
+| Web Audio API, Web Crypto API | per-route sounds; password hashing | browser built-in |
+| Leaflet 1.9.4 | map display | BSD-2-Clause |
+| OpenStreetMap tiles (tile.openstreetmap.org) | map images, needs internet | ODbL, free with attribution |
+| OSRM public demo server (router.project-osrm.org) | road route line on the map; falls back to a straight line | free, BSD-2-Clause software |
+| Atkinson Hyperlegible font (Braille Institute) | low-vision-friendly type | SIL Open Font License |
+| Lucide icons | interface icons | ISC |
 | Vercel (free Hobby plan) and GitHub | hosting and source code | free tier |
 | NCDA PWD statistics via Inquirer (June 2025) | problem statement | cited |
 
-Notes: speech recognition is only used for voice input; on Chrome the browser may process that
+Notes: the map tiles and route line need internet; everything else works offline. Speech recognition is only used for voice input; on Chrome the browser may process that
 audio with its own speech service. Everything else, including all camera frames, stays on the phone.
 No paid services or API keys are used anywhere.
